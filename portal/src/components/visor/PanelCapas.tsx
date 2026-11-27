@@ -285,6 +285,17 @@ function FilaCapa({ c, localidades, rubros, onCambiar, onFiltrar, onZoom, onQuit
           })}
         </fieldset>
       )}
+      {/* Leyenda de la precisión: el mismo dibujo que los íconos aproximados de GeoServer */}
+      {c.nodo?.aproximadas && c.visible && (
+        <p className="m-0 flex items-start gap-2 px-3 pb-2 pl-[2.1rem] text-xs text-tenue">
+          <span aria-hidden className="mt-px flex shrink-0 gap-0.5">
+            {(c.nodo.filtro?.opciones ?? []).map((o) => (
+              <span key={o.valor} className="size-3.5 rounded-full border-2 border-dashed bg-white" style={{ borderColor: o.color }} />
+            ))}
+          </span>
+          {c.nodo.aproximadas}
+        </p>
+      )}
       {c.nodo?.filtroLocalidad && c.localidades && localidades.length > 0 && (
         <FiltroLista
           titulo={c.titulo}

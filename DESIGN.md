@@ -16,12 +16,6 @@ colors:
   fondo: "#ffffff"
   petroleo: "#16424f"
   celeste: "#f5fafb"
-  fondo-oscuro: "#17191c"
-  superficie-oscura: "#212327"
-  borde-oscuro: "#33363b"
-  texto-oscuro: "#ececec"
-  tenue-oscuro: "#a8abb0"
-  acento-oscuro: "#7cc0d6"
 typography:
   marca:
     fontFamily: "Rubik, Public Sans, sans-serif"
@@ -99,10 +93,10 @@ components:
 
 El isotipo del Gobierno del Chubut dibuja la provincia en franjas: sol, meseta y mar. El sistema usa esas franjas como código de color de los datos. Cada tema de capas toma una franja, y esa franja aparece donde el tema aparece: su mosaico en el panel, su contador de capas encendidas, el borde de la ficha de consulta y el aro del dato consultado en el mapa. El visitante reconoce un tema antes de leer su nombre.
 
-La interfaz es una herramienta de trabajo (modo Operate). Lleva la disposición familiar de los visores de IDE: panel de capas a la izquierda, herramientas arriba a la derecha y zoom abajo. Las tarjetas son blancas y flotan sobre el mapa. El color de marca hace trabajo concreto: identifica temas, marca acciones y selección, y aparece como franja de seis colores sobre el logotipo. No decora.
+La interfaz es una herramienta de trabajo (modo Operate). Lleva la disposición familiar de los visores de IDE: panel de capas a la izquierda, herramientas arriba a la derecha y zoom abajo. Las tarjetas son blancas y flotan sobre el mapa. El color de marca hace trabajo concreto: identifica temas, marca acciones y selección,. No decora.
 
 **Key Characteristics:**
-- Base clara de neutros grises (los del Registro de Proveedores). El portal abre siempre en claro, como los sitios del Gobierno del Chubut; el oscuro (gris grafito) se elige con el botón de tema o con "Sistema" en Accesibilidad.
+- Base clara de neutros grises (los del Registro de Proveedores). El portal tiene solo tema claro, como los sitios del Gobierno del Chubut (el modo oscuro se sacó en noviembre de 2026).
 - Acento único para acciones y selección: mar hondo.
 - Franjas del isotipo reservadas para identificar temas y para la marca.
 - Íconos temáticos de Lucide (la familia de los botones), en tinta o blanco sobre su franja.
@@ -113,7 +107,9 @@ La interfaz es una herramienta de trabajo (modo Operate). Lleva la disposición 
 Una paleta de identidad provincial: tres pares de franjas cálidas y frías sobre neutros fríos.
 
 ### Primary
-- **Mar hondo**: acciones primarias, botones activos, foco, casillas y deslizadores. Con texto blanco da 5,6:1. Es también la franja de Hidrografía y Demarcación.
+- **Meseta honda** (`#ff682c`): acciones primarias, con texto blanco, en el sitio y en el visor, como pide la devolución de marca del Gobierno del Chubut (noviembre de 2026).
+- **Mar** (`#5894a7`): botón activo de las barras del visor, tarjetas y bandas del sitio.
+- **Mar hondo** (`#21708c`): enlaces, foco, casillas y deslizadores (texto sobre blanco: 5,6:1). Es también la franja de Hidrografía y Demarcación.
 
 ### Secondary
 - **Meseta y meseta honda**: franjas de Industria y Servicios, Geografía física y Biota (meseta) y de Proveedores del Estado (meseta honda). Meseta honda es también el color de los puntos de proveedores en el mapa y de los dibujos del usuario.
@@ -124,19 +120,18 @@ Una paleta de identidad provincial: tres pares de franjas cálidas y frías sobr
 
 ### Neutral
 - **Texto**: texto principal.
-- **Tinta**: íconos y texto sobre franjas cálidas (también sobre el naranja de los botones del sitio, 5,4:1) y avisos sobre el mapa.
+- **Grafito** (`#1c1f26`, token `tinta`): pie del sitio y avisos sobre el mapa.
 - **Tenue**: texto secundario y etiquetas de campo (7,6:1 sobre blanco).
 - **Borde**: divisores y contornos de tarjetas y campos.
 - **Superficie**: hover de filas y fondos secundarios.
 - **Fondo**: tarjetas y paneles.
-- En oscuro: fondo oscuro, superficie oscura, borde oscuro, texto oscuro, tenue oscuro y acento oscuro reemplazan a sus pares claros.
 
 ### Named Rules
 **The Una Franja por Tema Rule.** Cada tema de capas tiene una sola franja (`TEMAS` en `portal/src/lib/config.ts`), y esa franja es la única forma de color del tema. Un tema nuevo elige una franja existente; no inventa colores.
 
-**The Tinta sobre Sol Rule.** Sobre sol y meseta el ícono y el número van en tinta. Sobre mar van en blanco. Las franjas cálidas nunca llevan texto blanco.
+**The Blanco sobre Franja Rule.** Los íconos de los mosaicos de tema van en blanco sobre cualquier franja, como en la devolución de marca.
 
-**The Acento Hace Trabajo Rule.** Mar hondo marca acciones, selección y foco, nada más. Las franjas no se usan como fondo de botones.
+**The Naranja Hace la Acción Rule.** El naranja meseta honda es el color de la acción principal; mar marca la selección y mar hondo, enlaces y foco.
 
 ## Typography
 
@@ -171,7 +166,7 @@ Ritmo: 4, 8, 12 y 16px. Las filas de capas son densas (4px vertical) y los grupo
 Hay un solo nivel de elevación: todo lo que flota sobre el mapa usa la misma sombra suave con desplazamiento. Dentro de una tarjeta no hay sombras; la jerarquía viene del divisor y de la superficie al hover.
 
 ### Shadow Vocabulary
-- **Tarjeta** (`box-shadow: 0 1px 2px rgb(19 38 46 / 0.08), 0 8px 24px -4px rgb(19 38 46 / 0.16)`): tarjeta de marca, riel, panel, barra de herramientas, zoom, escala y ficha. En oscuro se oscurece (0.3 / 0.45 sobre negro).
+- **Tarjeta** (`box-shadow: 0 1px 2px rgb(19 38 46 / 0.08), 0 8px 24px -4px rgb(19 38 46 / 0.16)`): tarjeta de marca, riel, panel, barra de herramientas, zoom, escala y ficha.
 
 ### Named Rules
 **The Un Solo Piso Rule.** Nada se apila sobre una tarjeta flotante con otra sombra. No hay tarjetas dentro de tarjetas.
@@ -184,14 +179,14 @@ Esquinas suaves y consistentes:
 - 6px en campos y botones de texto.
 - Píldora en contadores y etiquetas de rubros.
 
-La ficha de consulta tiene un pico rotado que apunta al lugar consultado. Las franjas de color aparecen solo como filetes de 3px en el borde superior: seis colores en la marca, uno en la ficha.
+La ficha de consulta tiene un pico rotado que apunta al lugar consultado. Las franjas de color aparecen solo como filetes de 3px en el borde superior: solo en la ficha.
 
 ## Components
 
 ### Buttons
 - **Shape:** 8px los de ícono (36px en barras, 28px en filas), 6px los de texto.
-- **Primario:** fondo mar hondo con texto blanco, de 6 a 12px de relleno. Al hover baja la opacidad a 90 %.
-- **Ícono:** transparente con texto en tinta. Al hover toma la superficie. Activo: mar hondo con ícono blanco y `aria-pressed`.
+- **Primario:** fondo meseta honda con texto blanco, de 6 a 12px de relleno. Al hover pasa a meseta.
+- **Ícono:** transparente con texto en tinta. Al hover toma la superficie. Activo: mar con ícono blanco y `aria-pressed`.
 - **Focus:** contorno de 2px en el acento, con 1 a 2px de separación.
 
 ### Chips
@@ -228,27 +223,31 @@ Tarjeta de 320px:
 
 ## Sitio público (inicio, catálogo, ayuda)
 
-Las páginas del sitio siguen el sistema del Registro de Proveedores (proveedores.chubut.gob.ar), el sitio hermano del Ministerio, para que se lean como una misma familia:
+Las páginas del sitio siguen la devolución de marca del Gobierno del Chubut sobre el Registro de Proveedores (noviembre de 2026), el sitio hermano del Ministerio. El estilo anterior (cabecera, portada y pie en petróleo con degradés y filete de franjas) quedó descartado:
 
-- **Cabecera y pie:** petróleo `#16424f` con la firma del Ministerio en blanco (isotipo + Rubik) y un filete de 4px en degradé `#2e8ca8 → #ffc815 → #ff682c`. Iguales en los dos temas.
-- **Portada = buscador ("¿Qué proveedor del Estado buscás?"):** sobre el degradé petróleo (`#16424f → #21708c → #2e8ca8`), un campo con sugerencias de rubros y localidades (fichas que se quitan) y, al instante, el total, el desglose por localidad o por rubro, algunos nombres y el acceso al visor ya filtrado. A la derecha, el Chubut en SVG con un círculo por localidad que cambia de tamaño con la búsqueda. Los datos vienen de `/api/buscar` (resumen calculado en el servidor desde el WFS). Es lo que diferencia al nodo de un portal de capas: responde una pregunta concreta.
-- **Títulos de sección:** Public Sans 600 en petróleo.
-- **Tarjetas:** blancas, borde `#e5e7eb`, 16px de radio. Íconos de la Biblioteca de Íconos de la Provincia (`public/marca/iconos/`, pintados con máscara CSS) en mar hondo sobre mar hondo al 10 %.
-- **Acción principal:** naranja meseta honda con texto en tinta (5,4:1). Es la excepción a "The Acento Hace Trabajo Rule" y la heredan del Registro; el texto blanco sobre ese naranja (2,9:1) no se usa.
-- **Sección alterna:** celeste `#f5fafb` a todo el ancho (la galería de capas).
+- **Cabecera:** blanca, con la firma del Ministerio en negro (isotipo + Rubik) y, a la derecha, un botón gris `#ececec` y el botón naranja de la acción principal.
+- **Pie:** grafito `#1c1f26`, con títulos en blanco y texto gris claro.
+- **Portada = buscador ("¿Qué proveedor del Estado buscás?"):** sobre gris claro `#f2f2f2`, el título en negro bold con la segunda línea en naranja; un campo con sugerencias de rubros y localidades (fichas que se quitan) y, al instante, el total, el desglose por localidad o por rubro, algunos nombres y el acceso al visor ya filtrado. A la derecha, el Chubut en SVG con un círculo por localidad que cambia de tamaño con la búsqueda. Los datos vienen de `/api/buscar` (resumen calculado en el servidor desde el WFS). Es lo que diferencia al nodo de un portal de capas: responde una pregunta concreta.
+- **Títulos de sección:** Public Sans 700 en negro.
+- **Tarjetas de acceso:** azul mar `#5894a7` con texto blanco, 16px de radio, como los pasos de la devolución. Íconos de la Biblioteca de Íconos de la Provincia (`public/marca/iconos/`, pintados con máscara CSS), en blanco.
+- **Íconos sueltos:** blancos sobre un cuadrado naranja de 12px de radio.
+- **Recuadros de texto** (términos de uso, contacto): gris claro con borde `#2b2b2b` de 1,5px y 18px de radio, como "Novedades".
+- **Acción principal:** naranja meseta honda con texto blanco, como pide la marca (el contraste es 2,9:1: se compensa con texto de 16px y peso medio).
+- **Banda:** una franja azul mar de 10px a todo el ancho separa la portada de la sección alterna.
+- **Sección alterna:** gris claro `#f2f2f2` a todo el ancho (la galería de capas).
 - **Cifras:** las da el buscador (total sin filtros y por búsqueda); se calculan de los datos publicados, nunca se escriben a mano.
 - **Interacción:** transiciones de propiedades concretas con `cubic-bezier(0.23, 1, 0.32, 1)`; los botones se hunden a 0.97 al presionar; las tarjetas con enlace suben 2px al pasar el mouse, solo con `@media (hover: hover) and (pointer: fine)`; con movimiento reducido no hay desplazamientos.
 - **Galería:** una selección de capas que se ven sobre el Chubut; la que no responde se oculta, nunca queda un recuadro vacío.
 
 ### Do:
 - **Do** asignar a cada tema nuevo una franja existente y un ícono de la biblioteca provincial en `TEMAS`.
-- **Do** usar el acento mar hondo solo en acciones, selección y foco.
+- **Do** usar el naranja para la acción principal y mar para la selección.
 - **Do** poner la capa de origen debajo del título de la ficha, con el mosaico del tema.
 - **Do** mantener una sola sombra (Tarjeta) para todo lo que flota sobre el mapa.
 - **Do** escribir en voseo y con etiquetas en lenguaje claro ("Jurisdicción", no "jurisdiccion").
 
 ### Don't:
-- **Don't** poner texto blanco sobre sol o meseta.
+- **Don't** volver al estilo petróleo con degradés ni a los filetes de franjas: la marca los descartó.
 - **Don't** poner rótulos en mayúsculas encima de encabezados.
 - **Don't** anidar tarjetas ni dar a las filas de capas borde y sombra propios.
 - **Don't** usar Rubik fuera del logotipo.

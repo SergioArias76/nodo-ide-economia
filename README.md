@@ -104,7 +104,7 @@ Visor propio en `/visor`, con las herramientas del visor de IDERA (mapa.idera.go
   ✓ Estación meteorológica: 3 elementos, estilo de origen (1 s)
 Listo: 42 de 42 capas en el nodo., semanal) y el visor las sirve desde el nodo, sin depender de que el servicio de origen responda; las demás se piden al organismo.
 - **Agregar capas** de otros servicios WMS o de archivos GeoJSON, KML, GPX y Shapefile.
-- **Accesibilidad**: modo claro u oscuro (a elección o según el sistema), texto grande, alto contraste, movimiento reducido y uso completo con teclado.
+- **Accesibilidad**: texto grande, alto contraste, movimiento reducido y uso completo con teclado.
 - El estado del mapa (zoom, centro, base, capas y filtros) queda en la URL, así se puede compartir.
 
 Diseño: [PRODUCT.md](PRODUCT.md) y [DESIGN.md](DESIGN.md). El catálogo de IDERA se regenera con `node scripts/actualizar-capas-idera.mjs`.

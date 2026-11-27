@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Accessibility, CirclePlus, CircleQuestionMark, Cog, Layers, Map as IconoMapa, Moon, PanelLeftClose, Sun } from "lucide-react";
-import { elegirTema, useTema } from "@/lib/tema";
+import { Accessibility, CirclePlus, CircleQuestionMark, Cog, Layers, Map as IconoMapa, PanelLeftClose } from "lucide-react";
 import Buscador, { type Lugar } from "./Buscador";
 import { BotonIcono, tarjeta } from "./ui";
 import type { Panel } from "./tipos";
@@ -27,25 +26,20 @@ type Props = {
 };
 
 export default function PanelLateral({ panel, onPanel, onLugar, reinicio, minimizado, children }: Props) {
-  const { oscuro } = useTema();
   return (
     <div className="pointer-events-none absolute top-3 bottom-3 left-3 z-20 sm:bottom-16 flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-2">
-      <header className={`${tarjeta} pointer-events-auto relative z-10 flex flex-col gap-2.5 p-3 pt-[calc(0.75rem+3px)]`}>
-        {/* Filete de la marca (mar, sol, meseta) */}
-        <span
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-[3px] rounded-t-xl"
-          style={{
-            // El mismo filete que la cabecera del sitio y el Registro de Proveedores
-            background: "var(--franjas)",
-          }}
-        />
+      <header className={`${tarjeta} pointer-events-auto relative z-10 flex flex-col gap-2.5 p-3`}>
         <Link href="/" className="flex items-center gap-2.5 self-start text-texto no-underline" title="Inicio del Nodo IDE Economía Chubut">
           {/* eslint-disable-next-line @next/next/no-img-element -- isotipo oficial en SVG */}
           <img src="/marca/isotipo.svg" alt="" className="-my-1.5 size-11 shrink-0" />
+          {/* Firma oficial del Ministerio, como en la cabecera del sitio; el nombre del nodo va aparte */}
           <span className="font-marca leading-[1.1]">
             <span className="block text-[0.95rem] font-semibold">Ministerio de Economía</span>
-            <span className="block text-xs font-medium text-tenue">Nodo IDE Economía Chubut</span>
+            <span className="block text-[0.7rem] font-semibold">Gobierno del Chubut</span>
+          </span>
+          <span className="ml-1 border-l border-borde pl-3 text-xs leading-tight font-semibold">
+            Nodo IDE
+            <span className="block font-normal text-tenue">Economía Chubut</span>
           </span>
         </Link>
         <Buscador key={reinicio} onElegir={onLugar} />
@@ -62,12 +56,6 @@ export default function PanelLateral({ panel, onPanel, onLugar, reinicio, minimi
               onClick={() => onPanel(panel === p.id ? null : p.id)}
             />
           ))}
-          {/* Cambio rápido de tema; "según el sistema" se elige en Accesibilidad */}
-          <BotonIcono
-            icono={oscuro ? Sun : Moon}
-            etiqueta={oscuro ? "Usar modo claro" : "Usar modo oscuro"}
-            onClick={() => elegirTema(oscuro ? "claro" : "oscuro")}
-          />
           {panel && (
             <>
               <span className="mx-auto my-0.5 h-px w-6 bg-borde" aria-hidden />

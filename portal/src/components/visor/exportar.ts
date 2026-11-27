@@ -142,10 +142,8 @@ export async function imprimirPdf(mapa: Map, o: OpcionesPdf) {
   const H = pdf.internal.pageSize.getHeight();
   const m = 12;
 
-  // Las seis franjas del isotipo del Chubut, de sol a mar
-  const franjas = [[255, 200, 21], [255, 177, 9], [255, 133, 64], [255, 104, 44], [88, 148, 167], [33, 112, 140]];
-  franjas.forEach(([r, g, b], i) => pdf.setFillColor(r, g, b).rect((W / 6) * i, 0, W / 6 + 0.2, 3, "F"));
-  pdf.setFont("helvetica", "bold").setFontSize(15).setTextColor(19, 38, 46);
+  // Encabezado como el del sitio (devolución de marca): título en negro, sin franjas de colores
+  pdf.setFont("helvetica", "bold").setFontSize(15).setTextColor(0, 0, 0);
   pdf.text(o.titulo || "Mapa", m, m + 6);
   pdf.setFont("helvetica", "normal").setFontSize(9).setTextColor(77, 100, 110);
   pdf.text("Ministerio de Economía · Gobierno del Chubut · Nodo IDE Economía Chubut", m, m + 11);

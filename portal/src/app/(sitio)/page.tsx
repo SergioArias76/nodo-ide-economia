@@ -73,7 +73,9 @@ export default function Inicio() {
           contorno={CONTORNO_CHUBUT}
           encabezado={
             <>
-              <h1>Información Georreferenciada de Proveedores del Estado</h1>
+              <h1>
+                Información Georreferenciada de <span className="naranja">Proveedores del Estado</span>
+              </h1>
               <p className="red">
                 {NODO.oficina} · {NODO.subsecretaria}. Forma parte de la red de{" "}
                 <a href="https://www.idera.gob.ar/">IDERA</a>.
@@ -112,6 +114,8 @@ export default function Inicio() {
           con datos del Registro de Proveedores y del SIAFyC, en servicios estándar y con metadatos IDERA.
         </p>
       </section>
+
+      <hr className="banda" />
 
       {/* 4. Datos y temáticas */}
       <section id="datos" className="ancho">

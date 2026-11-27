@@ -19,6 +19,7 @@ export type CapaNodo = {
   grupo: string; // sección del panel de capas
   atributoTitulo: string; // atributo que encabeza la ficha de consulta
   nota?: string; // aclaración breve en el panel de capas
+  aproximadas?: string; // leyenda de los elementos sin relleno (ubicación aproximada), si la capa los distingue
   // Símbolo de la leyenda: debe coincidir con el estilo de geoserver/estilos/<capa>.sld
   simbolo: { color: string; proporcional?: boolean };
   // Filtro por valores de un atributo (casillas en el panel; se aplica con CQL_FILTER de GeoServer)
@@ -43,6 +44,14 @@ export const PRECISION: Record<string, string> = {
   localidad: "Centro de la localidad",
   provincia: "Provincia",
   manual: "Marcada a mano en el mapa",
+};
+
+// Precisiones que ubican el domicilio en su lugar; las demás son aproximadas (en el mapa, sin relleno)
+export const PRECISIONES_EXACTAS = ["calle_altura", "proveedor", "manual"];
+const precisionDe = (v: Valor) => {
+  const p = String(v ?? "");
+  const nombre = PRECISION[p] ?? p;
+  return PRECISIONES_EXACTAS.includes(p) ? nombre : `Aproximada: ${nombre.charAt(0).toLowerCase()}${nombre.slice(1)}`;
 };
 
 const cuit = (v: Valor) => {
@@ -73,6 +82,7 @@ export const CAPAS_NODO: CapaNodo[] = [
     grupo: "Proveedores del Estado",
     atributoTitulo: "entidad",
     nota: "Puntos de lejos; íconos al acercar el mapa",
+    aproximadas: "Sin relleno: ubicación aproximada (sin la altura exacta del domicilio)",
     simbolo: { color: "#ff682c" },
     filtroLocalidad: `${WORKSPACE}:proveedores_por_localidad`,
     filtroRubro: `${WORKSPACE}:proveedores_rubros`,
@@ -90,7 +100,7 @@ export const CAPAS_NODO: CapaNodo[] = [
       { atributo: "rubros", etiqueta: "Rubros", lista: true },
       { atributo: "localidad", etiqueta: "Localidad" },
       { atributo: "departamento", etiqueta: "Departamento" },
-      { atributo: "precision", etiqueta: "Precisión de la ubicación", formato: (v) => PRECISION[String(v)] ?? String(v ?? "") },
+      { atributo: "precision", etiqueta: "Ubicación", formato: precisionDe },
       { atributo: "fuente_datos", etiqueta: "Fuente de los datos" },
     ],
   },
@@ -126,22 +136,22 @@ export const miniatura = (b: MapaBase) =>
 
 // Cada tema de capas toma una franja del isotipo (sol, meseta, mar) y un ícono (Lucide, mapeado en
 // components/visor/ui.tsx). El color identifica el tema en el panel y en las fichas de consulta.
-// "sobre": color del ícono encima de la franja (tinta sobre sol y meseta, blanco sobre mar)
+// "sobre": color del ícono encima de la franja (blanco en todas, como pide la marca)
 export type Tema = { color: string; icono: string; sobre: string };
 
 export const TEMAS: Record<string, Tema> = {
-  "Proveedores del Estado": { color: "var(--meseta-2)", icono: "proveedores", sobre: "#13262e" },
-  "Industria y Servicios": { color: "var(--meseta)", icono: "industria", sobre: "#13262e" },
-  "Geografía social": { color: "var(--sol-2)", icono: "social", sobre: "#13262e" },
-  "Defensa y Seguridad": { color: "var(--sol-2)", icono: "seguridad", sobre: "#13262e" },
-  "Clima y meteorología": { color: "var(--sol)", icono: "clima", sobre: "#13262e" },
-  "Biota": { color: "var(--meseta)", icono: "biota", sobre: "#13262e" },
-  "Geografía física": { color: "var(--meseta)", icono: "fisica", sobre: "#13262e" },
+  "Proveedores del Estado": { color: "var(--meseta-2)", icono: "proveedores", sobre: "#ffffff" },
+  "Industria y Servicios": { color: "var(--meseta)", icono: "industria", sobre: "#ffffff" },
+  "Geografía social": { color: "var(--sol-2)", icono: "social", sobre: "#ffffff" },
+  "Defensa y Seguridad": { color: "var(--sol-2)", icono: "seguridad", sobre: "#ffffff" },
+  "Clima y meteorología": { color: "var(--sol)", icono: "clima", sobre: "#ffffff" },
+  "Biota": { color: "var(--meseta)", icono: "biota", sobre: "#ffffff" },
+  "Geografía física": { color: "var(--meseta)", icono: "fisica", sobre: "#ffffff" },
   "Transporte": { color: "var(--mar)", icono: "transporte", sobre: "#ffffff" },
   "Hidrografía y oceanografía": { color: "var(--mar-2)", icono: "hidrografia", sobre: "#ffffff" },
   "Demarcación": { color: "var(--mar-2)", icono: "demarcacion", sobre: "#ffffff" },
   "Unidades geoestadísticas": { color: "var(--mar)", icono: "estadistica", sobre: "#ffffff" },
-  "Emergencias y alertas": { color: "var(--sol)", icono: "emergencias", sobre: "#13262e" },
+  "Emergencias y alertas": { color: "var(--sol)", icono: "emergencias", sobre: "#ffffff" },
 };
 
 export const temaDe = (grupo: string): Tema => TEMAS[grupo] ?? { color: "var(--tenue)", icono: "agregadas", sobre: "#ffffff" };

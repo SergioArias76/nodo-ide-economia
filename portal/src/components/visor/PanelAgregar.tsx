@@ -99,10 +99,10 @@ function ServicioWms({ onAgregarWms }: Pick<Props, "onAgregarWms">) {
         ))}
       </div>
       {estado === "demora" && (
-        <p className="m-0 text-sm text-red-600 dark:text-red-400">El servicio no respondió en 20 segundos. Puede estar caído: probá más tarde.</p>
+        <p className="m-0 text-sm text-red-600">El servicio no respondió en 20 segundos. Puede estar caído: probá más tarde.</p>
       )}
       {estado === "error" && (
-        <p className="m-0 text-sm text-red-600 dark:text-red-400">
+        <p className="m-0 text-sm text-red-600">
           No se pudo leer el servicio. Verificá la dirección y que el servidor permita el acceso desde otros sitios (CORS).
         </p>
       )}
@@ -210,7 +210,7 @@ function Archivo({ onAgregarArchivo }: Pick<Props, "onAgregarArchivo">) {
         />
       </label>
       {estado && (
-        <p className={"m-0 text-sm " + (estado.tipo === "ok" ? "text-tenue" : "text-red-600 dark:text-red-400")}>
+        <p className={"m-0 text-sm " + (estado.tipo === "ok" ? "text-tenue" : "text-red-600")}>
           {estado.texto}
         </p>
       )}

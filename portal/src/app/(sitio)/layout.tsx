@@ -1,5 +1,4 @@
 import Link from "next/link";
-import BotonTema from "@/components/BotonTema";
 import { NODO, SERVICIOS } from "@/lib/config";
 
 // Firma oficial del Ministerio (isotipo + nombre en Rubik), como en el Registro de Proveedores
@@ -28,10 +27,8 @@ export default function SitioLayout({ children }: { children: React.ReactNode })
           </span>
         </Link>
         <nav>
-          <Link href="/visor">Visor</Link>
-          <Link href="/catalogo">Catálogo</Link>
           <Link href="/ayuda">Ayuda</Link>
-          <BotonTema />
+          <Link href="/catalogo" className="boton-gris">Catálogo</Link>
           <Link href="/visor" className="boton-cabecera">Abrir el visor</Link>
         </nav>
       </header>

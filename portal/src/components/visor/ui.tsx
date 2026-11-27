@@ -17,8 +17,8 @@ export const campo =
   "placeholder:text-tenue focus:border-acento focus:outline-none focus:ring-2 focus:ring-acento/30";
 
 export const botonPrimario =
-  `${reset} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-acento px-3 py-1.5 ` +
-  "text-sm font-medium text-acento-texto transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-50";
+  `${reset} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md bg-meseta-2 px-3 py-1.5 ` +
+  "text-sm font-medium text-white transition-colors hover:bg-meseta disabled:cursor-default disabled:opacity-50";
 
 export const botonSecundario =
   `${reset} inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-md border border-borde px-3 py-1.5 ` +
@@ -43,7 +43,7 @@ export function BotonIcono({ icono: Icono, etiqueta, activo, tamano = "md", clas
         `${reset} inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors ` +
         "focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-acento disabled:cursor-default disabled:opacity-40 " +
         (tamano === "md" ? "size-9 " : "size-7 ") +
-        (activo ? "bg-acento text-acento-texto " : "text-texto hover:bg-superficie ") +
+        (activo ? "bg-mar text-white " : "text-texto hover:bg-superficie ") +
         className
       }
       {...resto}
