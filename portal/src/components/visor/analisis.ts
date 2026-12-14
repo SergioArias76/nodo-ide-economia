@@ -23,7 +23,7 @@ import type {
   MultiPolygon as GMultiPolygon,
   Polygon as GPolygon,
 } from "geojson";
-import { PUBLIC_GEOSERVER, WORKSPACE, type Campo } from "@/lib/config";
+import { PRECISION, PRECISIONES_EXACTAS, PUBLIC_GEOSERVER, WORKSPACE, type Campo } from "@/lib/config";
 import { ATRIBUTOS_INTERNOS, ATRIBUTOS_NOMBRE, etiquetaDe } from "./consulta";
 import { cqlChubut } from "./chubut";
 import type { CapaVisor } from "./tipos";
@@ -319,8 +319,14 @@ export function estadisticas(features: GFeatures, campo: string | null, operacio
     if (operacion === "promedio") return vs.reduce((a, b) => a + b, 0) / vs.length;
     return vs.reduce((a, b) => (operacion === "maximo" ? Math.max(a, b) : Math.min(a, b)));
   };
-  return [...grupos].map(([grupo, vs]) => ({ grupo, valor: calcular(vs), elementos: vs.length }));
+  // Con el mismo texto que en la ficha ("Calle y altura", no "calle_altura")
+  const texto = (g: string) => (g === "(sin dato)" || !sumarizar?.formato || sumarizar.lista ? g : String(sumarizar.formato(g)));
+  return [...grupos].map(([grupo, vs]) => ({ grupo: texto(grupo), valor: calcular(vs), elementos: vs.length }));
 }
+
+// Cuántos de los proveedores tienen el domicilio ubicado de forma aproximada (las demás capas no lo informan)
+export const aproximados = (features: GFeatures) =>
+  features.filter((f) => String(f.properties?.precision) in PRECISION && !PRECISIONES_EXACTAS.includes(f.properties!.precision)).length;
 
 const esPoligono = (f: GFeature): f is GFeature<GPolygon | GMultiPolygon> =>
   f.geometry?.type === "Polygon" || f.geometry?.type === "MultiPolygon";
@@ -342,8 +348,11 @@ export async function influencia(features: GFeatures, distancia: number, unidad:
   const turf = await cargarTurf();
   const entrada: GFeatures = [];
   const areas: GFeatures = [];
+  // El círculo es un polígono: con los 8 lados por cuadrante de Turf queda hasta un 0,5 % corto (5 m en 1 km) y deja
+  // afuera elementos del borde. Con 32, menos de medio metro. Con miles de elementos se prioriza que sea ágil
+  const steps = features.length <= 2000 ? 32 : 8;
   for (const f of features) {
-    const b = turf.buffer(f as GFeature<GGeometry>, distancia, { units: unidad });
+    const b = turf.buffer(f as GFeature<GGeometry>, distancia, { units: unidad, steps });
     if (!b) continue;
     entrada.push(f);
     areas.push({ ...b, properties: { ...f.properties, distancia: etiquetaDistancia(distancia, unidad) } } as GFeature);

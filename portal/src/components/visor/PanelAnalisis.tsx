@@ -12,7 +12,7 @@ import {
   TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import {
-  AREAS, DERIVADAS, MAXIMO, MAXIMO_DESTINOS, MODOS, OPERACIONES, PROCESOS, RELACIONES, TIEMPOS, aMapa, alcanceLlegada, areaDeExtension,
+  AREAS, DERIVADAS, MAXIMO, MAXIMO_DESTINOS, MODOS, OPERACIONES, PROCESOS, RELACIONES, TIEMPOS, aMapa, alcanceLlegada, aproximados, areaDeExtension,
   camposDe, columnasDe, compararInfluencia, contar, derivadas, distancias, esAnalizable, estadisticas, formatoDistancia, formatoDuracion,
   formatoNumero, influencia, llegada, nombreDe, obtener, superposicion,
   type AreaAnalisis, type CampoEntrada, type Derivada, type Entrada, type GFeatures, type ModoTransporte, type Operacion,
@@ -184,6 +184,10 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
     };
     const avisoTope = (truncado: boolean, titulo: string) =>
       truncado ? `${titulo} tiene más de ${MAXIMO.toLocaleString("es-AR")} elementos en el área: se procesaron los primeros. Achicá el área para un resultado completo.` : undefined;
+    const avisoPrecision = (f: GFeatures) => {
+      const n = aproximados(f);
+      return n ? `${n.toLocaleString("es-AR")} de ${f.length.toLocaleString("es-AR")} tienen ubicación aproximada, sin la altura exacta del domicilio: su distancia también lo es.` : undefined;
+    };
     const capa = (titulo: string, gf: GFeatures, aviso?: string) => {
       if (!gf.length) return setEstado({ tipo: "error", mensaje: "El proceso no dio elementos como resultado." });
       onResultado(titulo, aMapa(gf), proceso);
@@ -361,6 +365,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           const total = segunda.features.length;
           const sinNinguno = porArea.filter((n) => n === 0).length;
           const suma = porArea.reduce((a, b) => a + b, 0);
+          const imprecisos = aproximados(segunda.features);
           // Proveedores cuyo domicilio solo se ubicó a nivel localidad: están todos en el centro de la localidad
           const enCentro = segunda.features.filter((f, i) => cercanos[i].dentro && f.properties?.precision === "localidad").length;
           return setEstado({
@@ -377,6 +382,15 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
                 )}
                 . {sinNinguno.toLocaleString("es-AR")} de {areas.length.toLocaleString("es-AR")} {sinNinguno === 1 ? "no tiene" : "no tienen"} ninguno
                 dentro de su área.
+                {imprecisos > 0 && (
+                  <>
+                    {" "}
+                    <b>
+                      {imprecisos.toLocaleString("es-AR")} de {total.toLocaleString("es-AR")} tienen ubicación aproximada
+                    </b>
+                    : cerca del borde pueden quedar del lado equivocado.
+                  </>
+                )}
                 {enCentro > 0 && (
                   <>
                     {" "}
@@ -407,6 +421,10 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           const filas = await distancias(features, puntos, tipoDistancia, modo, (n) =>
             setEstado({ tipo: "corriendo", mensaje: `Calculando rutas: ${n.toLocaleString("es-AR")} de ${features.length.toLocaleString("es-AR")}…` }),
           );
+          // Del más cercano al más lejano; los que no tienen ruta, al final
+          const orden = (m: number) => (isNaN(m) ? Infinity : m);
+          filas.sort((a, b) => orden(a.metros) - orden(b.metros) || 0);
+          const avisoDistancia = [aviso, avisoPrecision(features)].filter(Boolean).join(" ") || undefined;
           const varios = puntos.length > 1;
           const columnas = await columnasDe(entrada);
           const lineas: GFeatures = filas.map((f) => ({
@@ -446,7 +464,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           });
           return setEstado({
             tipo: "listo",
-            aviso,
+            aviso: avisoDistancia,
             mensaje: (
               <>
                 Distancias de {features.length.toLocaleString("es-AR")} elementos{varios ? ` a ${puntos.length} destinos` : ""}. La tabla está en el
@@ -504,7 +522,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           return setEstado({
             tipo: "listo",
             numero: llegan.length,
-            aviso,
+            aviso: [aviso, avisoPrecision(llegan.map((l) => features[l.indice]))].filter(Boolean).join(" ") || undefined,
             mensaje: (
               <>
                 {llegan.length === 1 ? "elemento llega" : "elementos llegan"} en menos de {minutos} minutos {como}. El más cercano, en{" "}

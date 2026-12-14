@@ -28,6 +28,7 @@ const ETIQUETAS: Record<string, string> = {
   nombre: "Nombre",
   domicilio: "Domicilio",
   localidad: "Localidad",
+  rubro_n1: "Rubro general",
   provincia: "Provincia",
   cp: "Código postal",
   tel: "Teléfono",

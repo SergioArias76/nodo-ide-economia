@@ -820,7 +820,8 @@ export default function Visor({ parametros }: { parametros: string }) {
   // análisis de los procesos siguientes
   function agregarArchivo(titulo: string, features: Feature[], proceso?: Proceso) {
     if (!mapa) return;
-    const color = COLORES_ARCHIVO[capas.filter((c) => c.origen === "archivo").length % COLORES_ARCHIVO.length];
+    // Por número de capa y no por cuántas hay: un análisis que agrega dos a la vez las sacaba del mismo color
+    const color = COLORES_ARCHIVO[idArchivo % COLORES_ARCHIVO.length];
     const fuente = new VectorSource({ features });
     const capa = new VectorLayer({ source: fuente, zIndex: proceso ? Z.resultado : Z.superpuesta, style: estiloVector(color) });
     mapa.addLayer(capa);
