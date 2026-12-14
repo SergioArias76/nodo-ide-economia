@@ -188,8 +188,8 @@ async function cargarRubros(capa: string): Promise<OpcionFiltro[]> {
 
 // Vista y capas compartibles por URL: ?zoom=&lat=&lng=&base=&capas=&localidad=&rubro= (rubros separados por "|":
 // llevan comas en el nombre)
-function leerUrl() {
-  const q = new URLSearchParams(location.search);
+function leerUrl(consulta: string) {
+  const q = new URLSearchParams(consulta);
   const num = (k: string, defecto: number) => (q.has(k) && !isNaN(Number(q.get(k))) ? Number(q.get(k)) : defecto);
   return {
     conVista: q.has("zoom") && q.has("lat") && q.has("lng"), // sin vista en la URL se encuadra la provincia
@@ -296,8 +296,8 @@ function capasCatalogo(activas: string[] | null): CapaVisor[] {
 }
 
 // Mapa, capas y overlays: se crean una vez, antes del primer render
-function crearMapa() {
-  const inicial = leerUrl();
+function crearMapa(consulta: string) {
+  const inicial = leerUrl(consulta);
   const nodoPopup = document.createElement("div");
   const nodoTexto = document.createElement("div");
   const bases: Record<string, TileLayer<XYZ>> = {};
@@ -382,12 +382,13 @@ function crearMapa() {
   return { mapa, nodo, catalogo, inicial, bases, popup, editor, resaltado, ubicacion, marcaAnalisis, capaMarcas, nodoPopup, nodoTexto };
 }
 
-export default function Visor() {
+// parametros: los de la dirección con la que se abrió (solo cuentan al abrir)
+export default function Visor({ parametros }: { parametros: string }) {
   usePreferenciasAccesibilidad();
   const raiz = useRef<HTMLDivElement>(null);
   const contenedor = useRef<HTMLDivElement>(null);
   const escalaRef = useRef<HTMLDivElement>(null);
-  const [v] = useState(crearMapa);
+  const [v] = useState(() => crearMapa(parametros));
   const { mapa, inicial, bases, popup, editor, resaltado, ubicacion, marcaAnalisis, capaMarcas } = v;
   const [capas, setCapas] = useState<CapaVisor[]>(() => [...v.nodo, ...v.catalogo]);
   const [base, setBase] = useState(inicial.base);

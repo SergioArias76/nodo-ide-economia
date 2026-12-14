@@ -35,6 +35,16 @@ Los domicilios que quedaron por localidad o provincia se pueden mejorar con `scr
 
 Las respuestas quedan en caché en `datos/geocodificacion/`, junto con el listado de lo que no se pudo ubicar (`no-ubicados.csv`). Con `--aplicar` el script guarda las mejoras en `proveedores.domicilio_correccion`, por CUIT y domicilio. La carga del padrón las vuelve a aplicar mientras el domicilio no cambie. En esa misma tabla se pueden cargar correcciones a mano (`fuente_geo = 'manual'`).
 
+### Cuadras numeradas de OpenStreetMap
+
+`scripts/ubicar-por-cuadras-osm.mjs` ubica los proveedores del Chubut que siguen con una ubicación aproximada. Baja de una vez las unas 17.000 cuadras numeradas de la provincia (`addr:interpolation`) y busca en ellas la calle declarada, con los nombres comparados como en el resto de los scripts. Sin `--aplicar` solo mide y muestra qué cambiaría.
+
+- **Control:** sobre 1.845 domicilios que ya ubicaba Georef, la diferencia mediana es de 11 m y el 97,5 % queda a menos de 100 m.
+- **Cuadra sin numerar entre dos numeradas:** se calcula con las vecinas (error mediano de 8 m) y sigue como aproximada.
+- **Se descarta** lo dudoso: calle y altura repetidas, otro grado militar, un punto lejos del barrio declarado o, en Comodoro Rivadavia, un nombre que no coincide del todo y mueve el punto más de 3 km.
+
+El 2026-12-14 corrigió 467 domicilios, unos 160 de ellos corridos más de 1 km. Antes de aplicar conviene respaldar `proveedores.domicilio` y `proveedores.domicilio_correccion` con `pg_dump`. Después de cargar un padrón nuevo, se corre al final.
+
 ## Carga
 
 ```bash
