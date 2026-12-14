@@ -46,50 +46,66 @@ export const MAXIMO_DESTINOS = 10;
 // Algunos servicios nacionales tardan (el del IGN, a veces más de 40 segundos): se espera hasta 90
 const ESPERA = 90_000;
 
+// Cada herramienta se presenta con la pregunta que responde; el nombre técnico (el del INDEC) queda al lado, y es
+// el que llevan las capas de resultado. Van de la más a la menos usada
 export const PROCESOS = {
-  conteo: { nombre: "Conteo por área", ayuda: "Cuenta los elementos de una capa que intersectan con el área de análisis." },
-  estadisticas: {
-    nombre: "Estadísticas",
-    ayuda: "Cuenta, suma, promedio, máximo o mínimo de un campo numérico en el área de análisis, en total o sumarizado por otro campo.",
-  },
-  influencia: { nombre: "Área de influencia", ayuda: "Genera el área a una distancia dada alrededor de cada elemento (buffer)." },
-  superposicion: {
-    nombre: "Superposición",
-    ayuda: "Cruza cada elemento de la capa de entrada con los de la capa de superposición: intersección, diferencia o unión.",
-  },
-  distancias: {
-    nombre: "Distancias",
-    ayuda: "Distancia de cada elemento a uno o más destinos, en línea recta o por la red vial (a pie, en bicicleta o en vehículo).",
+  influencia: {
+    nombre: "Área de influencia",
+    pregunta: "¿Qué hay cerca?",
+    ayuda: "Cuenta lo que queda a cierta distancia de cada lugar. Por ejemplo: cuidadores a domicilio a menos de 1 km de cada centro de salud.",
   },
   llegada: {
     nombre: "Tiempo de llegada",
-    ayuda: "Elementos que llegan a un lugar por calles y rutas en menos del tiempo elegido, del más cercano al más lejano. Por ejemplo: proveedores de un rubro que pueden asistir en una emergencia.",
+    pregunta: "¿Quién llega a tiempo?",
+    ayuda: "Lista quiénes llegan a un lugar, por calles y rutas, en el tiempo que elijas. Por ejemplo: proveedores que pueden asistir en una emergencia.",
+  },
+  distancias: {
+    nombre: "Distancias",
+    pregunta: "¿A qué distancia están?",
+    ayuda: "Mide cuánto hay desde cada uno hasta el lugar que marques, en línea recta o por calles.",
+  },
+  conteo: { nombre: "Conteo por área", pregunta: "¿Cuántos hay?", ayuda: "Cuenta cuántos hay en lo que se ve en el mapa o en una zona que dibujes." },
+  estadisticas: {
+    nombre: "Estadísticas",
+    pregunta: "¿Cómo se reparten?",
+    ayuda: "Arma una tabla agrupada por el dato que elijas. Por ejemplo: proveedores por localidad o por rubro.",
+  },
+  superposicion: {
+    nombre: "Superposición",
+    pregunta: "¿Cuáles quedan adentro o afuera?",
+    ayuda: "Cruza una capa con las zonas de otra. Por ejemplo: proveedores dentro de un departamento o de una alerta.",
   },
   geometrias: {
     nombre: "Geometrías derivadas",
-    ayuda: "Reemplaza cada elemento por su centroide, su envolvente, su centro de masa o un punto sobre el elemento.",
+    pregunta: "Simplificar las formas",
+    ayuda: "Para quienes usan SIG: cambia cada forma por su centro o por el rectángulo que la contiene.",
   },
 } as const;
 export type Proceso = keyof typeof PROCESOS;
 
 export type AreaAnalisis = "mapa" | "capa" | "dibujo";
 export const AREAS: { valor: AreaAnalisis; etiqueta: string }[] = [
-  { valor: "mapa", etiqueta: "Extensión del mapa" },
-  { valor: "capa", etiqueta: "Extensión de la capa de entrada" },
-  { valor: "dibujo", etiqueta: "Dibujar área" },
+  { valor: "mapa", etiqueta: "Lo que se ve en el mapa" },
+  { valor: "capa", etiqueta: "Toda la capa, aunque no se vea" },
+  { valor: "dibujo", etiqueta: "Una zona que dibujo" },
 ];
 
-export const OPERACIONES = { cuenta: "Cuenta", suma: "Suma", promedio: "Promedio", maximo: "Máximo", minimo: "Mínimo" } as const;
+export const OPERACIONES = { cuenta: "Contar", suma: "Sumar", promedio: "Promedio", maximo: "El valor más alto", minimo: "El valor más bajo" } as const;
 export type Operacion = keyof typeof OPERACIONES;
 
 export const RELACIONES = { interseccion: "Intersección", diferencia: "Diferencia", union: "Unión" } as const;
+export const RELACIONES_TEXTO = {
+  interseccion: "Lo que queda adentro (intersección)",
+  diferencia: "Lo que queda afuera (diferencia)",
+  union: "Las dos capas juntas (unión)",
+} as const;
 export type Relacion = keyof typeof RELACIONES;
 
 export const DERIVADAS = {
-  centroide: "Centroide",
-  envolvente: "Envolvente",
+  centroide: "Centro (centroide)",
+  envolvente: "Rectángulo que la contiene (envolvente)",
   masa: "Centro de masa",
-  interior: "Punto en el elemento",
+  interior: "Un punto dentro de la forma",
 } as const;
 export type Derivada = keyof typeof DERIVADAS;
 
@@ -349,10 +365,14 @@ export async function influencia(features: GFeatures, distancia: number, unidad:
   const entrada: GFeatures = [];
   const areas: GFeatures = [];
   // El círculo es un polígono: con los 8 lados por cuadrante de Turf queda hasta un 0,5 % corto (5 m en 1 km) y deja
-  // afuera elementos del borde. Con 32, menos de medio metro. Con miles de elementos se prioriza que sea ágil
-  const steps = features.length <= 2000 ? 32 : 8;
+  // afuera elementos del borde. Con 64, unos centímetros. Con miles de elementos se prioriza que sea ágil
+  const steps = features.length <= 2000 ? 64 : 8;
   for (const f of features) {
-    const b = turf.buffer(f as GFeature<GGeometry>, distancia, { units: unidad, steps });
+    // Para un punto, el círculo exacto sobre la esfera, la misma cuenta que las distancias; buffer() proyecta y se
+    // aparta un par de metros
+    const b = f.geometry.type === "Point"
+      ? turf.circle(f.geometry.coordinates, distancia, { units: unidad, steps: steps * 4 })
+      : turf.buffer(f as GFeature<GGeometry>, distancia, { units: unidad, steps });
     if (!b) continue;
     entrada.push(f);
     areas.push({ ...b, properties: { ...f.properties, distancia: etiquetaDistancia(distancia, unidad) } } as GFeature);
