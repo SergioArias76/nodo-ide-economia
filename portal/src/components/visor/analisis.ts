@@ -595,6 +595,7 @@ export const formatoDistancia = (m: number) => (isNaN(m) ? "sin ruta" : m < 1000
 export const formatoDuracion = (s?: number) => {
   if (s == null || isNaN(s)) return "—";
   const min = s / 60;
+  if (min < 1) return "menos de 1 min";
   return min <= 90 ? `${formatoNumero(min, 0)} min` : `${formatoNumero(min / 60, 1)} h`;
 };
 
