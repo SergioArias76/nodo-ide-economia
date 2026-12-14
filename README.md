@@ -137,6 +137,9 @@ datos/           Datos de trabajo locales y cachés de geocodificación (no vers
 | `cargar-proveedores.sh` | Carga el padrón de proveedores en PostGIS y reaplica las correcciones de ubicación |
 | `geocodificar-domicilios.mjs` | Vuelve a ubicar domicilios por calle y altura (Georef y OpenStreetMap) |
 | `ubicar-por-cuadras-osm.mjs` | Ubica por calle y altura, con las cuadras numeradas de OpenStreetMap, los proveedores del Chubut con ubicación aproximada |
+| `extraer-numeracion-osm.sh` | Prepara la numeración de calles del país desde el extracto de Geofabrik |
+| `ubicar-por-cuadras-provincias.mjs` | Ubica por calle y altura, con esa numeración, los proveedores de otras provincias |
+| `cerrar-huecos-estilos.mjs` | Corrige los estilos nacionales que desaparecen en algunos zooms |
 | `corregir-localidad-declarada.mjs` | Corrige proveedores de otras provincias ubicados en una localidad que no es la de su domicilio |
 | `publicar-geoserver.sh` | Workspace, store, capas, estilos y ajustes de seguridad de GeoServer |
 | `configurar-geonetwork.sh` | Reemplaza la contraseña de fábrica de GeoNetwork |

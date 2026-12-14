@@ -431,6 +431,7 @@ export default function Visor({ parametros }: { parametros: string }) {
   const [captura, setCaptura] = useState<"Polygon" | "Point" | null>(null);
   const alCapturar = useRef<((g: Geometry[] | null) => void) | null>(null);
   const capturados = useRef<Feature[]>([]); // destinos marcados en esta captura
+  const [maximoCaptura, setMaximoCaptura] = useState(MAXIMO_DESTINOS); // con uno solo, el primer clic alcanza
   const [cantidadCapturada, setCantidadCapturada] = useState(0);
   const finCaptura = useRef(0); // el clic que cierra el dibujo no debe abrir la ficha de consulta
 
@@ -678,10 +679,11 @@ export default function Visor({ parametros }: { parametros: string }) {
     [borrarMarca, marcaAnalisis],
   );
 
-  function capturar(tipo: "Polygon" | "Point") {
+  function capturar(tipo: "Polygon" | "Point", maximo = MAXIMO_DESTINOS) {
     if (alCapturar.current) terminarCaptura(false);
     herramientas.setModo(null);
     cerrarConsulta();
+    setMaximoCaptura(maximo);
     setCaptura(tipo);
     return new Promise<Geometry[] | null>((resolver) => {
       alCapturar.current = resolver;
@@ -697,7 +699,7 @@ export default function Visor({ parametros }: { parametros: string }) {
       capturados.current.push(marca);
       setCantidadCapturada(capturados.current.length);
       // El área es un solo polígono; los destinos se suman hasta tocar "Listo"
-      if (captura === "Polygon" || capturados.current.length >= MAXIMO_DESTINOS) terminarCaptura(true);
+      if (captura === "Polygon" || capturados.current.length >= maximoCaptura) terminarCaptura(true);
     });
     mapa.addInteraction(draw);
     const teclado = (e: KeyboardEvent) => {
@@ -709,7 +711,7 @@ export default function Visor({ parametros }: { parametros: string }) {
       mapa.removeInteraction(draw);
       window.removeEventListener("keydown", teclado);
     };
-  }, [captura, mapa, marcaAnalisis, terminarCaptura]);
+  }, [captura, maximoCaptura, mapa, marcaAnalisis, terminarCaptura]);
 
   // Las marcas del análisis se ven solo con su panel abierto (el panel conserva lo elegido)
   useEffect(() => {
@@ -1110,12 +1112,14 @@ export default function Visor({ parametros }: { parametros: string }) {
         >
           <span>
             {captura === "Polygon"
-              ? "Dibujá el área de análisis: un clic por vértice y doble clic para terminar."
+              ? "Dibujá la zona: un clic en cada esquina y doble clic para terminar."
               : cantidadCapturada === 0
-                ? "Hacé clic en el mapa para marcar el destino. Podés marcar varios."
-                : `${cantidadCapturada} ${cantidadCapturada === 1 ? "destino marcado" : "destinos marcados"}. Marcá otro o tocá Listo.`}
+                ? maximoCaptura === 1
+                  ? "Hacé clic en el mapa para marcar el lugar."
+                  : "Hacé clic en el mapa para marcar el lugar. Podés marcar varios."
+                : `${cantidadCapturada} ${cantidadCapturada === 1 ? "lugar marcado" : "lugares marcados"}. Marcá otro o tocá Listo.`}
           </span>
-          {captura === "Point" && (
+          {captura === "Point" && maximoCaptura > 1 && (
             <button type="button" className={botonPrimario} disabled={cantidadCapturada === 0} onClick={() => terminarCaptura(true)}>
               <Check className="size-4" aria-hidden /> Listo
             </button>

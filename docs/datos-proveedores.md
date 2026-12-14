@@ -47,6 +47,12 @@ El 2026-12-14 corrigió 467 domicilios, unos 160 de ellos corridos más de 1 km.
 
 **No usar el servidor público de Overpass** (overpass-api.de): bloqueó al nodo de forma permanente el 2026-12-14 por consultas demasiado pesadas. Para renovar las cuadras o sumar otras provincias hay que partir de un extracto de [Geofabrik](https://download.geofabrik.de/south-america/argentina.html), que es el medio previsto para usos masivos, y procesarlo en la máquina.
 
+### Otras provincias
+
+`scripts/extraer-numeracion-osm.sh AAMMDD` baja el extracto de Argentina de Geofabrik (unos 440 MB) y deja en `datos/osm` la numeración de calles. `scripts/ubicar-por-cuadras-provincias.mjs` la usa como en el Chubut y además exige que el punto caiga en el partido del proveedor, porque en el conurbano los partidos vecinos repiten calles. No aplica lo dudoso: localidades donde falla el control (Neuquén, Rosario, Santa Fe), nombres parecidos lejos del punto actual y lo calculado entre dos números.
+
+El 2026-12-14 corrigió 43. Control: de 206 domicilios que ya ubicaba Georef, 192 (93 %) a menos de 100 m.
+
 ### Localidad nombrada en el domicilio
 
 `scripts/corregir-localidad-declarada.mjs` revisa los proveedores de otras provincias. Si el domicilio nombra una localidad ("SARMIENTO 709 LOCALIDAD DE LEONES") y el punto está en otra, busca la dirección en la nombrada. Si el padrón dice solo "Buenos Aires" y la dirección existe en varias ciudades, el proveedor pasa al centro de la provincia, con precisión `provincia`: no se muestra en una calle al azar. El 2026-12-14 corrigió 252; de las direcciones que OpenStreetMap también conoce, las 30 coincidieron a menos de 150 m.

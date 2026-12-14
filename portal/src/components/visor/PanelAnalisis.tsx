@@ -39,7 +39,7 @@ type Props = {
   dibujos: () => Feature[]; // puntos, líneas y polígonos dibujados con la barra de herramientas
   extensionMapa: () => Extent;
   // Pide al usuario un área (un polígono) o destinos (uno o más puntos) sobre el mapa; null si cancela
-  capturar: (tipo: "Polygon" | "Point") => Promise<Geometry[] | null>;
+  capturar: (tipo: "Polygon" | "Point", maximo?: number) => Promise<Geometry[] | null>;
   onBorrarMarca: (tipo: "Polygon" | "Point") => void;
   onResultado: (titulo: string, features: Feature[], proceso: Proceso) => void;
   onDatos: (d: EstadoDatos) => void;
@@ -198,10 +198,16 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
     }
   })();
 
-  // El resultado aparece debajo del formulario: se lo trae a la vista
+  // Al entrar a una herramienta o volver al menú, desde arriba: el panel conservaba el desplazamiento anterior
+  const inicio = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    inicio.current?.parentElement?.scrollTo({ top: 0 });
+  }, [proceso]);
+
+  // El avance y el resultado aparecen debajo del formulario: se los trae a la vista
   const salida = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (estado.tipo === "listo" || estado.tipo === "error")
+    if (estado.tipo !== "inicial")
       salida.current?.scrollIntoView({ block: "nearest", behavior: document.documentElement.hasAttribute("data-sin-animaciones") ? "auto" : "smooth" });
   }, [estado]);
 
@@ -211,7 +217,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
   }
 
   async function marcarDestinos() {
-    const g = await capturar("Point");
+    const g = await capturar("Point", proceso === "llegada" ? 1 : undefined);
     if (g) setDestinos(g.filter((p): p is Point => p instanceof Point).map((p) => toLonLat(p.getCoordinates())));
   }
 
@@ -616,7 +622,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
 
   if (!proceso) {
     return (
-      <div className="flex flex-col gap-3">
+      <div ref={inicio} className="flex flex-col gap-3">
         <Titulo>Análisis geográfico</Titulo>
         {entradas.length > 0 && (
           <p className="m-0 text-xs text-tenue">
@@ -689,7 +695,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
     ));
 
   return (
-    <div className="flex flex-col gap-3">
+    <div ref={inicio} className="flex flex-col gap-3">
       <button type="button" onClick={volver} className={`${reset} inline-flex cursor-pointer items-center gap-1 self-start text-xs text-acento hover:underline`}>
         <ArrowLeft className="size-3.5" aria-hidden /> Análisis geográfico
       </button>

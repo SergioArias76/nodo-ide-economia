@@ -12,6 +12,7 @@
 // Requiere el stack levantado (PostGIS y GeoServer), el .env de la raíz y npm ci en portal/ (usa su Turf).
 import { existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { cerrarHuecos } from "./lib/escalas.mjs";
 import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 
@@ -313,7 +314,8 @@ async function copiarEstilo(c, tabla) {
     partes.push(sld.slice(desde, m.index), regla);
     desde = m.index + m[0].length;
   }
-  sld = partes.join("") + sld.slice(desde);
+  // Sin huecos entre escalas: si no, la capa desaparece en algunos zooms
+  ({ sld } = cerrarHuecos(partes.join("") + sld.slice(desde)));
 
   const ruta = `/workspaces/${WS}/styles`;
   const tipo = "application/vnd.ogc.sld+xml";
