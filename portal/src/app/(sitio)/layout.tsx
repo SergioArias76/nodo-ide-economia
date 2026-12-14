@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { NODO, SERVICIOS } from "@/lib/config";
 
-// Firma oficial del Ministerio (isotipo + nombre en Rubik), como en el Registro de Proveedores
+// Firma oficial del Ministerio: isotipo y nombre en Rubik en tres renglones, como en la devolución de marca
 function Firma() {
   return (
     <>
       <img src="/marca/isotipo.svg" alt="" width={42} height={42} />
       <span className="firma">
-        {NODO.organismo}
+        Ministerio de <br />
+        Economía
         <small>Gobierno del Chubut</small>
       </span>
     </>

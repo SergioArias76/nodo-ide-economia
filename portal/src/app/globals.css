@@ -127,7 +127,15 @@
   .marca .nodo { margin-left: 0.5rem; padding-left: 1rem; border-left: 1px solid #d4d4d4; font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
   .marca .nodo small { display: block; font-weight: 400; font-size: 0.75rem; color: #4b5563; }
   @media (max-width: 760px) { .marca .nodo { display: none; } }
-  @media (max-width: 640px) { .cabecera nav a.boton-cabecera, .cabecera nav a.boton-gris { display: none; } }
+  .marca .firma { white-space: nowrap; }
+  /* En el celular queda el acceso al visor; el catálogo y la ayuda están en el pie */
+  @media (max-width: 640px) {
+    .cabecera { flex-wrap: nowrap; }
+    .cabecera nav { flex-wrap: nowrap; white-space: nowrap; }
+    .cabecera nav a:not(.boton-cabecera) { display: none; }
+    .cabecera nav a.boton-cabecera { padding: 0.5rem 0.85rem; }
+  }
+  @media (max-width: 350px) { .cabecera nav a.boton-cabecera { padding: 0.45rem 0.6rem; font-size: 0.85rem; } }
 
   /* Pie gris grafito, con títulos en blanco y texto gris claro */
   .pie { margin-top: 3rem; background: var(--grafito); color: rgb(255 255 255 / 0.78); font-size: 0.88rem; }
@@ -149,9 +157,9 @@
   .acciones { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; }
   .boton {
     padding: 0.5rem 1rem;
-    border-radius: 6px;
-    background: var(--acento);
-    color: var(--acento-texto);
+    border-radius: 10px;
+    background: var(--meseta-2);
+    color: #ffffff;
     text-decoration: none;
   }
   .boton.secundario { background: transparent; color: var(--meseta-2); border: 1.5px solid var(--meseta-2); }
@@ -172,9 +180,11 @@
   .buscador button {
     padding: 0.5rem 1rem;
     border: 0;
-    border-radius: 6px;
-    background: var(--acento);
-    color: var(--acento-texto);
+    border-radius: 10px;
+    background: var(--meseta-2);
+    color: #ffffff;
+    font-weight: 500;
+    cursor: pointer;
   }
 
   .registros { list-style: none; padding: 0; }
@@ -419,6 +429,7 @@
 
   /* Galería de capas: filtros por tema y miniaturas sobre la provincia */
   .galeria { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); }
+  @media (max-width: 560px) { .galeria { gap: 0.75rem; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .miniatura { display: block; height: 100%; padding: 0.6rem; border: 1px solid var(--borde); border-radius: 16px; background: var(--fondo); color: var(--texto); text-decoration: none; }
   .vista { position: relative; display: block; border-radius: 10px; background: var(--fondo); overflow: hidden; }
   .vista svg { display: block; width: 100%; height: auto; }
@@ -442,7 +453,7 @@
     .servicios td:not(.accion) { grid-column: 1 / -1; grid-row: 2; padding-top: 0; }
   }
 
-  .dos-tarjetas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); }
+  .dos-tarjetas { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); }
   .tarjeta.bloque { display: block; padding: 1.5rem; font-size: 0.95rem; color: var(--texto); background: var(--gris-portada); border: 1.5px solid #2b2b2b; border-radius: 18px; }
   .tarjeta.bloque h2 { font-size: 1.35rem; }
   .cita { margin: 1rem 0; padding: 0.75rem 1rem; background: var(--fondo); border-radius: 8px; color: var(--texto); }

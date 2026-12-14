@@ -34,7 +34,10 @@ export default function PanelLateral({ panel, onPanel, onLugar, reinicio, minimi
           <img src="/marca/isotipo.svg" alt="" className="-my-1.5 size-11 shrink-0" />
           {/* Firma oficial del Ministerio, como en la cabecera del sitio; el nombre del nodo va aparte */}
           <span className="font-marca leading-[1.1]">
-            <span className="block text-[0.95rem] font-semibold">Ministerio de Economía</span>
+            <span className="block text-[0.95rem] font-semibold">
+              Ministerio de <br />
+              Economía
+            </span>
             <span className="block text-[0.7rem] font-semibold">Gobierno del Chubut</span>
           </span>
           <span className="ml-1 border-l border-borde pl-3 text-xs leading-tight font-semibold">
