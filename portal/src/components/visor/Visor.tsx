@@ -42,7 +42,7 @@ import { consultar, fichaNodo, hayDatoEn } from "./consulta";
 import { useHerramientas } from "./useHerramientas";
 import { capturaPng, imprimirPdf } from "./exportar";
 import { BotonIcono, botonPrimario, botonSecundario, campo, tarjeta } from "./ui";
-import { Z, claveLocalidad, leerClaveLocalidad, type CapaVisor, type Localidad, type OpcionFiltro, type Panel } from "./tipos";
+import { Z, claveLocalidad, detalleFiltro, leerClaveLocalidad, type CapaVisor, type Localidad, type OpcionFiltro, type Panel } from "./tipos";
 import type { Lugar } from "./Buscador";
 
 const VISTA_INICIAL = { lon: -68.5, lat: -43.7, zoom: 6 }; // Chubut
@@ -645,7 +645,9 @@ export default function Visor({ parametros }: { parametros: string }) {
 
   useEffect(() => {
     editor.setPosition(herramientas.editorTexto?.coordenada);
-  }, [editor, herramientas.editorTexto]);
+    // El cuadro recién se puede enfocar cuando el mapa lo muestra (autoFocus llega antes)
+    if (herramientas.editorTexto) requestAnimationFrame(() => requestAnimationFrame(() => v.nodoTexto.querySelector("input")?.focus()));
+  }, [editor, herramientas.editorTexto, v]);
 
   useEffect(() => {
     if (!aviso) return;
@@ -960,8 +962,11 @@ export default function Visor({ parametros }: { parametros: string }) {
   }
 
   function alternarPantallaCompleta() {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else raiz.current?.requestFullscreen();
+    if (document.fullscreenElement) return void document.exitFullscreen();
+    // En iPhone no existe para páginas web y otros navegadores la pueden tener bloqueada
+    const noSePudo = () => setAviso("Este navegador no permite la pantalla completa.");
+    if (!raiz.current?.requestFullscreen) return noSePudo();
+    raiz.current.requestFullscreen().catch(noSePudo);
   }
 
   async function exportar(accion: () => Promise<void>) {
@@ -1053,7 +1058,8 @@ export default function Visor({ parametros }: { parametros: string }) {
                   titulo,
                   orientacion,
                   atribuciones: atribuciones(),
-                  leyenda: capas.filter((c) => c.visible).map((c) => c.titulo),
+                  leyenda: capas.filter((c) => c.visible).map((c) => c.titulo + detalleFiltro(c)),
+                  nota: capas.find((c) => c.visible && c.nodo?.aproximadas)?.nodo?.aproximadas,
                   consultado: consulta?.estado === "listo" ? consulta.resultados[indice] : undefined,
                   marca: (() => {
                     const g = geometrias[indice];
@@ -1153,10 +1159,10 @@ export default function Visor({ parametros }: { parametros: string }) {
           >
             <input
               name="texto"
-              autoFocus
               placeholder="Escribí el texto"
               aria-label="Texto a ubicar en el mapa"
               className={`${campo} w-48`}
+              onChange={(e) => herramientas.editorTexto?.feature.set("texto", e.target.value)}
               onKeyDown={(e) => e.key === "Escape" && herramientas.confirmarTexto("")}
             />
             <button type="submit" className={botonPrimario}>

@@ -53,12 +53,12 @@ export function PanelMapasBase({ base, onElegir }: { base: string; onElegir: (id
 }
 
 const AYUDA = [
-  { icono: Search, titulo: "Buscar localidad", texto: "Escribí el nombre en el buscador de arriba y elegí un resultado." },
+  { icono: Search, titulo: "Buscar", texto: "Escribí una localidad o el CUIT de un proveedor en el buscador de arriba y elegí un resultado." },
   { icono: MousePointerClick, titulo: "Consultar", texto: "Hacé clic sobre un elemento del mapa para ver sus datos." },
   { icono: Layers, titulo: "Capas", texto: "Prendé o apagá capas, cambiá su opacidad o acercate a su extensión." },
   { icono: IconoMapa, titulo: "Mapa base", texto: "Elegí el fondo: OpenStreetMap, Argenmap del IGN o ninguno." },
   { icono: CirclePlus, titulo: "Agregar capas", texto: "Sumá capas de otros servicios WMS o abrí archivos GeoJSON, KML, GPX o Shapefile." },
-  { icono: Cog, titulo: "Análisis geográfico", texto: "Contá, sumá o promediá datos en un área, generá áreas de influencia, cruzá capas y calculá distancias. Los resultados quedan como capas nuevas." },
+  { icono: Cog, titulo: "Análisis geográfico", texto: "Responde preguntas como qué hay cerca, quién llega a tiempo o cuántos hay. Primero encendé en Capas lo que querés analizar. Los resultados quedan como capas nuevas." },
   { icono: Ruler, titulo: "Medir", texto: "Distancias y superficies. Doble clic termina la medición." },
   { icono: LocateFixed, titulo: "Mi ubicación", texto: "Centra el mapa en tu posición (el navegador pide permiso)." },
   { icono: Grid3x3, titulo: "Grilla", texto: "Muestra meridianos y paralelos con sus coordenadas." },

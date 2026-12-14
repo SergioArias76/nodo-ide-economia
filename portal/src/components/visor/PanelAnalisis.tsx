@@ -20,7 +20,7 @@ import {
 } from "./analisis";
 import type { EstadoDatos } from "./PanelDatos";
 import { Titulo, botonPrimario, botonSecundario, campo, reset } from "./ui";
-import type { CapaVisor } from "./tipos";
+import { detalleFiltro, type CapaVisor } from "./tipos";
 
 const ICONOS: Record<Proceso, LucideIcon> = {
   conteo: Hash,
@@ -65,17 +65,6 @@ const esperar = () => new Promise((r) => setTimeout(r, 30)); // deja pintar el m
 const num = (s: string) => Number(s.trim().replace(",", "."));
 // En los nombres de los resultados encadenados no se repite "Resultado:"
 const sinPrefijo = (t: string) => t.replace(/^Resultado: /, "");
-
-// Filtros activos de una capa del nodo, para que se vea en el selector qué se va a analizar
-function detalleFiltro(c?: CapaVisor) {
-  if (!c?.nodo) return "";
-  const partes: string[] = [];
-  if (c.nodo.filtro && c.filtro && c.filtro.length < c.nodo.filtro.opciones.length)
-    partes.push(c.nodo.filtro.opciones.filter((o) => c.filtro!.includes(o.valor)).map((o) => o.etiqueta.toLowerCase()).join(" y ") || "ninguno");
-  if (c.rubros?.length) partes.push(c.rubros.length === 1 ? `rubro ${c.rubros[0].toLowerCase()}` : `${c.rubros.length} rubros`);
-  if (c.localidades?.length) partes.push(c.localidades.length === 1 ? c.localidades[0] : `${c.localidades.length} localidades`);
-  return partes.length ? ` (${partes.join(", ")})` : "";
-}
 
 export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar, onBorrarMarca, onResultado, onDatos: abrirDatos }: Props) {
   const [proceso, setProceso] = useState<Proceso | null>(null);

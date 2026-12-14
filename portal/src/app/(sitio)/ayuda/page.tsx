@@ -40,7 +40,7 @@ export default function Ayuda() {
         <p>Si ya usás SIG:</p>
         <ul>
           <li><strong>Agregar capas:</strong> servicios WMS de otros organismos o archivos GeoJSON, KML, GPX y Shapefile.</li>
-          <li><strong>Análisis geográfico:</strong> contar o sumar datos en un área, áreas de influencia, cruces de capas y distancias.</li>
+          <li><strong>Análisis geográfico:</strong> responde qué hay cerca de un lugar, quién llega a tiempo, cuántos hay en una zona y a qué distancia están.</li>
           <li><strong>Medir, dibujar e imprimir:</strong> los dibujos se descargan en GeoJSON y la impresión genera un PDF A4.</li>
           <li><strong>Compartir:</strong> la dirección de la página guarda la vista y las capas activas.</li>
         </ul>

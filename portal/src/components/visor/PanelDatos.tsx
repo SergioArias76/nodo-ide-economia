@@ -175,7 +175,10 @@ function Contenido({ tabla, onIr }: { tabla: Tabla; onIr: (g: Geometry) => void 
                   >
                     {tabla.columnas.map((c) => (
                       <td key={c.clave} className={"max-w-[14rem] px-2.5 py-1 align-top " + (c.numerico ? "text-right tabular-nums" : "")}>
-                        {celda(i, c.clave)}
+                        {/* Hasta tres renglones: un proveedor con muchos rubros estiraba su fila varias pantallas. Entero, al pasar el mouse y en el CSV */}
+                        <div className="line-clamp-3" title={String(celda(i, c.clave) ?? "")}>
+                          {celda(i, c.clave)}
+                        </div>
                       </td>
                     ))}
                   </tr>

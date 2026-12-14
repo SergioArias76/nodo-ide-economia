@@ -171,7 +171,7 @@ function Archivo({ onAgregarArchivo }: Pick<Props, "onAgregarArchivo">) {
         const features = await leerArchivo(archivo);
         if (features.length === 0) throw new Error("vacío");
         onAgregarArchivo(archivo.name.replace(/\.[^.]+$/, ""), features);
-        setEstado({ tipo: "ok", texto: `${archivo.name}: ${features.length.toLocaleString("es-AR")} elementos` });
+        setEstado({ tipo: "ok", texto: `${archivo.name}: ${features.length.toLocaleString("es-AR")} ${features.length === 1 ? "elemento agregado" : "elementos agregados"} al mapa` });
       } catch {
         setEstado({ tipo: "error", texto: `No se pudo leer ${archivo.name}` });
       }

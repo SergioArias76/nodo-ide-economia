@@ -68,6 +68,7 @@ type OpcionesPdf = {
   orientacion: "landscape" | "portrait";
   atribuciones: string;
   leyenda: string[];
+  nota?: string; // cómo leer los símbolos (ubicación aproximada)
   consultado?: Resultado; // ficha abierta (un proveedor buscado o consultado): se imprime debajo del mapa
   marca?: { coordenada: number[]; color: string }; // punto de la ficha: se destaca en la imagen del mapa
 };
@@ -179,7 +180,7 @@ export async function imprimirPdf(mapa: Map, o: OpcionesPdf) {
   pdf.text(`Escala aprox. ${escalaMapa}  ·  Centro ${lat.toFixed(4)}°, ${lon.toFixed(4)}°  ·  EPSG:3857`, m, y);
   if (o.leyenda.length) {
     y += 5;
-    pdf.text(`Capas: ${o.leyenda.join(" · ")}`, m, y, { maxWidth: W - 2 * m });
+    pdf.text(`Capas: ${o.leyenda.join(" · ")}${o.nota ? `. ${o.nota}.` : ""}`, m, y, { maxWidth: W - 2 * m });
   }
   if (o.consultado) {
     const fx = lateral ? m + w + 6 : m;

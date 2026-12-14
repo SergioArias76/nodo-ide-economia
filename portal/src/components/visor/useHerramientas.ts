@@ -193,9 +193,9 @@ export function useHerramientas(mapa: Map | null) {
     setEditorTexto(null);
   }
 
-  // Cambiar de herramienta descarta un texto a medio escribir
+  // Cambiar de herramienta o tocar "Terminar" conserva lo escrito; si está vacío, se descarta
   function cambiarModo(m: Modo | null) {
-    if (editorTexto) confirmarTexto("");
+    if (editorTexto) confirmarTexto((editorTexto.feature.get("texto") as string) ?? "");
     setModo(m);
   }
 

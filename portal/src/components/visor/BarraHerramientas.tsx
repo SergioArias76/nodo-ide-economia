@@ -141,15 +141,15 @@ export default function BarraHerramientas(p: Props) {
 }
 
 const AVISOS: Record<Modo, string> = {
-  "medir-distancia": "Clic para agregar puntos, doble clic para terminar.",
-  "medir-area": "Clic para agregar vértices, doble clic para cerrar.",
+  "medir-distancia": "Un clic en cada punto del recorrido, doble clic para terminar.",
+  "medir-area": "Un clic en cada esquina, doble clic para cerrar.",
   "dibujar-punto": "Clic en el mapa para marcar un punto.",
   "dibujar-linea": "Clic para agregar puntos, doble clic para terminar.",
-  "dibujar-poligono": "Clic para agregar vértices, doble clic para cerrar.",
+  "dibujar-poligono": "Un clic en cada esquina, doble clic para cerrar.",
   "dibujar-rectangulo": "Clic en una esquina y otro clic en la opuesta.",
   "dibujar-circulo": "Clic en el centro y otro clic para el radio.",
   "dibujar-texto": "Clic donde querés ubicar el texto.",
-  editar: "Arrastrá los vértices para modificar.",
+  editar: "Arrastrá las esquinas para cambiar la forma.",
   borrar: "Clic sobre el dibujo o la medición a borrar.",
 };
 

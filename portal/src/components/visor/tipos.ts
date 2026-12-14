@@ -60,3 +60,14 @@ export type Modo =
 
 // Orden de dibujo de las capas
 export const Z = { base: 0, mascara: 2, catalogo: 5, superpuesta: 10, resultado: 20, grilla: 40, dibujo: 50, resaltado: 60 } as const;
+
+// Filtros activos de una capa del nodo, para que se vea en el análisis y en la impresión qué proveedores son
+export function detalleFiltro(c?: CapaVisor) {
+  if (!c?.nodo) return "";
+  const partes: string[] = [];
+  if (c.nodo.filtro && c.filtro && c.filtro.length < c.nodo.filtro.opciones.length)
+    partes.push(c.nodo.filtro.opciones.filter((o) => c.filtro!.includes(o.valor)).map((o) => o.etiqueta.toLowerCase()).join(" y ") || "ninguno");
+  if (c.rubros?.length) partes.push(c.rubros.length === 1 ? `rubro ${c.rubros[0].toLowerCase()}` : `${c.rubros.length} rubros`);
+  if (c.localidades?.length) partes.push(c.localidades.length === 1 ? c.localidades[0] : `${c.localidades.length} localidades`);
+  return partes.length ? ` (${partes.join(", ")})` : "";
+}
