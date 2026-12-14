@@ -208,8 +208,12 @@ function FilaCapa({ c, localidades, rubros, onCambiar, onFiltrar, onZoom, onQuit
   const [ajustes, setAjustes] = useState(false);
   return (
     <li className="rounded-lg transition-colors hover:bg-superficie">
-      <div className="flex items-center gap-1 py-1 pr-1 pl-2">
-        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 py-1" title={c.resumen || undefined}>
+      {/* Los resultados y archivos tienen nombres largos y más botones: van en un renglón aparte, bajo el nombre */}
+      <div className={"flex items-center gap-1 py-1 pr-1 pl-2 " + (c.origen === "archivo" ? "flex-wrap justify-end" : "")}>
+        <label
+          className={"flex min-w-0 cursor-pointer items-center gap-2.5 py-1 " + (c.origen === "archivo" ? "basis-full pr-1" : "flex-1")}
+          title={c.resumen || undefined}
+        >
           <input
             type="checkbox"
             className="m-0 size-4 shrink-0 accent-acento"

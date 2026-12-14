@@ -89,9 +89,13 @@ export default function Ayuda() {
         <p>El WFS entrega cada capa en distintos formatos. Ejemplos con la capa de proveedores:</p>
         <ul>
           <li>GeoJSON: <a href={`${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:proveedores_radicacion&outputFormat=application/json`}><code>…&amp;outputFormat=application/json</code></a></li>
-          <li>CSV: <a href={`${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:proveedores_radicacion&outputFormat=csv`}><code>…&amp;outputFormat=csv</code></a></li>
-          <li>Shapefile: <a href={`${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:proveedores_radicacion&outputFormat=SHAPE-ZIP`}><code>…&amp;outputFormat=SHAPE-ZIP</code></a></li>
+          <li>CSV: <a href={`${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:proveedores_radicacion&srsName=EPSG:4326&outputFormat=csv`}><code>…&amp;srsName=EPSG:4326&amp;outputFormat=csv</code></a></li>
+          <li>Shapefile: <a href={`${WFS}?service=WFS&version=2.0.0&request=GetFeature&typeNames=${WORKSPACE}:proveedores_radicacion&srsName=EPSG:4326&outputFormat=SHAPE-ZIP`}><code>…&amp;srsName=EPSG:4326&amp;outputFormat=SHAPE-ZIP</code></a></li>
         </ul>
+        <p>
+          En CSV y Shapefile no quites <code>srsName=EPSG:4326</code>: sin ese dato, el servicio entrega la latitud
+          antes que la longitud y los puntos aparecen en otro lugar.
+        </p>
         <p>
           Al usar los datos, citá la fuente según los <Link href="/#terminos">términos de uso</Link>.
         </p>
