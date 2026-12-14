@@ -4,28 +4,25 @@
 //
 // OpenStreetMap tiene numeradas unas 17.000 cuadras del Chubut (addr:interpolation: una línea por vereda,
 // con la altura en cada esquina). Nominatim no siempre las devuelve, porque exige el nombre de la calle casi
-// exacto; acá se bajan todas con una consulta a Overpass y se comparan los nombres con lib/calles.mjs.
+// exacto; acá se leen de datos/geocodificacion/cuadras-osm.json y se comparan los nombres con lib/calles.mjs.
+// Ese archivo no se baja solo: el servidor público de Overpass bloqueó al nodo por exceso de consultas
+// (2026-12-14). Para renovarlo hay que sacarlo de un extracto de Geofabrik (ver docs/datos-proveedores.md).
 //
 // Uso (con el stack levantado, desde la raíz del repo):
 //   node scripts/ubicar-por-cuadras-osm.mjs             # mide el error y muestra qué cambiaría; no toca la base
 //   node scripts/ubicar-por-cuadras-osm.mjs --aplicar   # además guarda las correcciones
-//   node scripts/ubicar-por-cuadras-osm.mjs --bajar     # vuelve a bajar las cuadras (si no, usa las guardadas)
 //
 // Datos © colaboradores de OpenStreetMap (ODbL).
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { calleEquivalente, callesDe, distanciaKm, palabras, sinAcentos } from "./lib/calles.mjs";
+import { compatibles, enSalto, enTramo, entero, grados, leerCuadras, mismoConjunto, PROVINCIAS } from "./lib/cuadras.mjs";
 
 const RAIZ = fileURLToPath(new URL("..", import.meta.url));
 const SALIDA = `${RAIZ}datos/geocodificacion`;
 const CUADRAS = `${SALIDA}/cuadras-osm.json`;
-const OVERPASS = "https://overpass-api.de/api/interpreter";
 const AGENTE = "nodo-ide-economia-chubut/1.0 (+https://github.com/SergioArias76/nodo-ide-economia)";
-const CONSULTA = `[out:json][timeout:170];
-area["ISO3166-2"="AR-U"]->.a;
-(way["addr:interpolation"](area.a);node["addr:housenumber"](area.a);way["addr:housenumber"](area.a););
-out tags geom;`;
 const KM_MISMA_LOCALIDAD = 4; // una cuadra es de la localidad de los proveedores exactos que tiene cerca
 const KM_AMBIGUO = 0.15; // dos cuadras candidatas más lejos que esto: no se sabe cuál es
 
@@ -42,63 +39,11 @@ function psql(sql) {
 
 // --- Cuadras numeradas ---
 
-async function bajar() {
-  for (let intento = 1; ; intento++) {
-    const r = await fetch(OVERPASS, { method: "POST", headers: { "User-Agent": AGENTE }, body: new URLSearchParams({ data: CONSULTA }), signal: AbortSignal.timeout(240_000) }).catch((e) => e);
-    if (r.ok) {
-      const d = await r.json();
-      if (!d.remark && d.elements.length) return d; // "remark": Overpass cortó por tiempo y la respuesta está incompleta
-    }
-    if (intento === 4) throw new Error("Overpass no respondió; probá más tarde");
-    console.log("Overpass está ocupado, reintento en 30 s…");
-    await esperar(30_000);
-  }
-}
 mkdirSync(SALIDA, { recursive: true });
-if (process.argv.includes("--bajar") || !existsSync(CUADRAS)) {
-  console.log("Bajando las cuadras numeradas del Chubut de OpenStreetMap…");
-  writeFileSync(CUADRAS, JSON.stringify(await bajar()));
-}
+if (!existsSync(CUADRAS)) throw new Error(`Falta ${CUADRAS}: ver docs/datos-proveedores.md, "Cuadras numeradas de OpenStreetMap"`);
 const { elements } = JSON.parse(readFileSync(CUADRAS, "utf8"));
 
-const entero = (s) => (/^\d{1,5}$/.test(s ?? "") ? Number(s) : null);
-const clavePunto = (p) => `${p.lat.toFixed(7)},${p.lon.toFixed(7)}`;
-const numeros = new Map(); // punto → { calle, n }
-const tramos = []; // { calle, desde, hasta, vereda, linea, centro }
-for (const e of elements) {
-  if (e.type !== "node" || !e.tags["addr:street"] || e.tags["addr:interpolation"]) continue;
-  const n = entero(e.tags["addr:housenumber"]);
-  if (n != null) numeros.set(clavePunto(e), { calle: e.tags["addr:street"], n });
-}
-for (const e of elements) {
-  if (e.type !== "way" || !e.tags["addr:interpolation"] || !e.geometry) continue;
-  // De un nodo numerado al siguiente
-  let inicio = null;
-  e.geometry.forEach((p, i) => {
-    const num = numeros.get(clavePunto(p));
-    if (!num) return;
-    if (inicio && inicio.num.calle === num.calle && inicio.num.n !== num.n) {
-      const linea = e.geometry.slice(inicio.i, i + 1);
-      const [desde, hasta] = [inicio.num.n, num.n];
-      tramos.push(desde < hasta ? { calle: num.calle, desde, hasta, linea } : { calle: num.calle, desde: hasta, hasta: desde, linea: linea.toReversed() });
-      Object.assign(tramos.at(-1), { vereda: e.tags["addr:interpolation"], centro: linea[Math.floor(linea.length / 2)] });
-    }
-    inicio = { num, i };
-  });
-}
-
-// Punto a lo largo de la cuadra, proporcional a la altura
-function enTramo(t, n) {
-  const largos = t.linea.slice(1).map((p, i) => distanciaKm(t.linea[i], p));
-  let resta = (largos.reduce((a, b) => a + b, 0) * (n - t.desde)) / (t.hasta - t.desde);
-  for (const [i, l] of largos.entries()) {
-    if (resta <= l || i === largos.length - 1) {
-      const f = l ? Math.min(resta / l, 1) : 0, a = t.linea[i], b = t.linea[i + 1];
-      return { lon: a.lon + f * (b.lon - a.lon), lat: a.lat + f * (b.lat - a.lat) };
-    }
-    resta -= l;
-  }
-}
+const tramos = leerCuadras(elements);
 
 // --- Proveedores ---
 
@@ -135,33 +80,6 @@ for (const t of tramos) {
   if (!calles.has(t.calle)) calles.set(t.calle, []);
   calles.get(t.calle).push(t);
 }
-
-// Cuadra sin numerar entre dos numeradas de la misma calle: el punto sale de la recta que une sus extremos.
-// Solo si el salto es corto y el largo es razonable (en el Chubut, unas 100 alturas por cada 100 m)
-const SALTO_MAXIMO = 210;
-function enSalto(tramosCalle, n) {
-  const extremos = tramosCalle.flatMap((t) => [{ n: t.desde, ...t.linea[0] }, { n: t.hasta, ...t.linea.at(-1) }]);
-  const abajo = extremos.filter((e) => e.n < n).sort((a, b) => b.n - a.n)[0];
-  const arriba = extremos.filter((e) => e.n > n).sort((a, b) => a.n - b.n)[0];
-  if (!abajo || !arriba || arriba.n - abajo.n > SALTO_MAXIMO) return null;
-  const km = distanciaKm(abajo, arriba), porAltura = (km * 1000) / (arriba.n - abajo.n);
-  if (porAltura < 0.5 || porAltura > 2) return null;
-  const f = (n - abajo.n) / (arriba.n - abajo.n);
-  return { lon: abajo.lon + f * (arriba.lon - abajo.lon), lat: abajo.lat + f * (arriba.lat - abajo.lat) };
-}
-
-const mismoConjunto = (a, b) => palabras(a).sort().join(" ") === palabras(b).sort().join(" ");
-
-// Palabras que cambian de qué calle se habla: tienen que estar en las dos o en ninguna. lib/calles.mjs toma
-// "perito" por un título, pero "Perito Moreno" no es "Moreno", ni "Roca" es "Ferrocarril General Roca"
-const DISTINTIVAS = ["perito", "ferrocarril", "ruta", "norte", "sur", "este", "oeste", "chacra", "codigo", "crucero", "fragata", "barrio", "joseph"];
-const PROVINCIAS = ["buenos aires", "catamarca", "chaco", "chubut", "cordoba", "corrientes", "entre rios", "formosa", "jujuy", "la pampa", "la rioja", "mendoza", "misiones", "neuquen", "rio negro", "salta", "san juan", "san luis", "santa cruz", "santa fe", "santiago del estero", "tucuman"];
-const sueltas = (s) => sinAcentos(s).replace(/\(n\)/g, " norte ").replace(/[^a-z0-9 ]/g, " ").split(/\s+/);
-// Con grado en las dos, tiene que ser el mismo: "Tte. Lavalle" no es "General Lavalle"
-const GRADOS = { teniente: /^(teniente|tte|tnte)$/, general: /^(general|gral|grl)$/, coronel: /^(coronel|cnel)$/, capitan: /^(capitan|cap)$/, almirante: /^(almirante|almte|alte)$/, sargento: /^(sargento|sgto)$/ };
-const grados = (s) => Object.keys(GRADOS).filter((g) => sueltas(s).some((t) => GRADOS[g].test(t)));
-const compatibles = (a, b) => DISTINTIVAS.every((d) => sueltas(a).includes(d) === sueltas(b).includes(d))
-  && (!grados(a).length || !grados(b).length || grados(a).some((g) => grados(b).includes(g)));
 
 // Barrio que nombra el domicilio ("B° J. NEWBERY", "BARRIO : VILLA ITALIA"), sin lo que viene detrás
 const barrioDe = (d) => /(?:\bbarrio\b|\bB[º°ª]|\sB\.?\s)\s*[:.]?\s*([a-zñáéíóú. ]{4,}?)(?=\s*(?:-|\d|\bnro\b|\bpiso\b|\bdpto\b|\bcasa\b|\bkm\b|$))/i.exec(d ?? "")?.[1].trim();
@@ -248,6 +166,32 @@ console.log(`  cuadras sin numerar, calculadas con las vecinas: ${metros(errores
 const APROXIMADAS = ["calle_altura_interpolada", "calle_altura_sin_validar", "calle_sin_altura", "esquina", "barrio", "localidad", "provincia"];
 const corregidos = [];
 const motivos = new Map();
+
+// Los que figuran como exactos pero están en otra calle de nombre parecido: "SARMIENTO 481" en Sarmiento Norte,
+// "RIVADAVIA 746" en Comodoro Martín Rivadavia. Se corrigen si el punto está lejos de todas las cuadras de la calle
+// declarada y, donde está, no hay una calle que responda mejor a ese nombre
+const tramosDe = (l) => [...(porLocalidad.get(l)?.values() ?? [])].flat();
+let enOtraCalle = 0;
+for (const p of exactos) {
+  const { punto, estimado } = ubicar(p);
+  if (!punto || estimado || distanciaKm(p, punto) < 0.25) continue;
+  const suyos = tramosDe(localidadDe(p.localidad)).filter((t) => t.calle === punto.calle);
+  if (suyos.some((t) => t.linea.some((v) => distanciaKm(v, p) < 0.2))) continue; // está en su calle: otra numeración
+  const declarada = callesDe(p.domicilio_orig ?? "").join(" y "), n = Number(p.altura);
+  const donde = [...new Set(tramosDe(localidadDe(p.localidad)).filter((t) => n >= t.desde && n <= t.hasta && distanciaKm(enTramo(t, n), p) < 0.08).map((t) => t.calle))];
+  const igual = mismoConjunto(declarada, punto.calle);
+  if (!igual && (!donde.length || donde.some((c) => compatibles(declarada, c) && calleEquivalente(declarada, c)))) continue;
+  if (!donde.length && distanciaKm(p, punto) < 1) continue; // sin cuadras numeradas alrededor no se sabe cuál de los dos vale
+  // "E. Williams" puede ser Esteban: la calle encontrada tiene que tener una palabra con esa inicial
+  if (palabras(declarada).some((x) => /^[a-z]$/.test(x) && !palabras(punto.calle).some((y) => y[0] === x))) continue;
+  enOtraCalle++;
+  corregidos.push({
+    cuit: p.cuit, domicilio_orig: p.domicilio_orig ?? "", calle: punto.calle, altura: p.altura, localidad: p.localidad, departamento: p.departamento,
+    provincia: p.provincia, precision: "calle_altura", fuente_geo: "osm/cuadras", lon: punto.lon, lat: punto.lat,
+    antes: `${p.precision} en ${donde.join("/") || "?"}`, calle_antes: p.calle, metros: Math.round(distanciaKm(p, punto) * 1000),
+  });
+}
+console.log(`\nFiguraban como exactos pero en otra calle: ${enOtraCalle}`);
 console.log("\nCon ubicación aproximada (cuántos se ubican y cuánto se mueven):");
 for (const [precision, lista] of Map.groupBy(proveedores.filter((p) => APROXIMADAS.includes(p.precision)), (p) => p.precision)) {
   const movidos = [], estimados = [];

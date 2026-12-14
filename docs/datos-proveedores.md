@@ -37,13 +37,19 @@ Las respuestas quedan en caché en `datos/geocodificacion/`, junto con el listad
 
 ### Cuadras numeradas de OpenStreetMap
 
-`scripts/ubicar-por-cuadras-osm.mjs` ubica los proveedores del Chubut que siguen con una ubicación aproximada. Baja de una vez las unas 17.000 cuadras numeradas de la provincia (`addr:interpolation`) y busca en ellas la calle declarada, con los nombres comparados como en el resto de los scripts. Sin `--aplicar` solo mide y muestra qué cambiaría.
+`scripts/ubicar-por-cuadras-osm.mjs` ubica los proveedores del Chubut que siguen con una ubicación aproximada. Lee las unas 17.000 cuadras numeradas de la provincia (`addr:interpolation`) de `datos/geocodificacion/cuadras-osm.json` y busca en ellas la calle declarada, con los nombres comparados como en el resto de los scripts. Sin `--aplicar` solo mide y muestra qué cambiaría.
 
 - **Control:** sobre 1.845 domicilios que ya ubicaba Georef, la diferencia mediana es de 11 m y el 97,5 % queda a menos de 100 m.
 - **Cuadra sin numerar entre dos numeradas:** se calcula con las vecinas (error mediano de 8 m) y sigue como aproximada.
 - **Se descarta** lo dudoso: calle y altura repetidas, otro grado militar, un punto lejos del barrio declarado o, en Comodoro Rivadavia, un nombre que no coincide del todo y mueve el punto más de 3 km.
 
-El 2026-12-14 corrigió 467 domicilios, unos 160 de ellos corridos más de 1 km. Antes de aplicar conviene respaldar `proveedores.domicilio` y `proveedores.domicilio_correccion` con `pg_dump`. Después de cargar un padrón nuevo, se corre al final.
+El 2026-12-14 corrigió 467 domicilios, unos 160 de ellos corridos más de 1 km. Antes de aplicar conviene respaldar `proveedores.domicilio` y `proveedores.domicilio_correccion` con `pg_dump`. Después de cargar un padrón nuevo, se corre al final. El mismo día corrigió otros 49 que figuraban como exactos pero estaban en una calle de nombre parecido ("Sarmiento 481" de Trelew en Sarmiento Norte).
+
+**No usar el servidor público de Overpass** (overpass-api.de): bloqueó al nodo de forma permanente el 2026-12-14 por consultas demasiado pesadas. Para renovar las cuadras o sumar otras provincias hay que partir de un extracto de [Geofabrik](https://download.geofabrik.de/south-america/argentina.html), que es el medio previsto para usos masivos, y procesarlo en la máquina.
+
+### Localidad nombrada en el domicilio
+
+`scripts/corregir-localidad-declarada.mjs` revisa los proveedores de otras provincias. Si el domicilio nombra una localidad ("SARMIENTO 709 LOCALIDAD DE LEONES") y el punto está en otra, busca la dirección en la nombrada. Si el padrón dice solo "Buenos Aires" y la dirección existe en varias ciudades, el proveedor pasa al centro de la provincia, con precisión `provincia`: no se muestra en una calle al azar. El 2026-12-14 corrigió 252; de las direcciones que OpenStreetMap también conoce, las 30 coincidieron a menos de 150 m.
 
 ## Carga
 
