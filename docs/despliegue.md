@@ -72,6 +72,11 @@ docker compose logs -f
   ```
 
   Si una capa falla, queda la copia anterior y el visor la sigue usando; si nunca se copió, el visor la pide al servicio original. Se puede reintentar una sola: `node scripts/importar-capas-nacionales.mjs edificio-de-salud`.
+- [ ] Cargar las fichas de metadatos de todas las capas en GeoNetwork: `node scripts/cargar-metadatos-geonetwork.mjs`. Conviene correrlo después de cada copia de capas nacionales, para que las fichas tengan la fecha de la última copia:
+
+  ```cron
+  30 4 * * 0  cd /opt/nodo-ide-economia && node scripts/cargar-metadatos-geonetwork.mjs >> /var/log/metadatos.log 2>&1
+  ```
 
 ## Actualizaciones
 
