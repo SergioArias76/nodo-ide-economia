@@ -751,8 +751,9 @@ export default function Visor({ parametros }: { parametros: string }) {
   }
 
   // El ícono del modo de viaje va del elemento al lugar por el camino y queda en la llegada. Tarda según el
-  // largo en pantalla (entre 1,5 y 4 segundos); sin animaciones (preferencia de accesibilidad o del sistema)
-  // aparece directo en la llegada. Se va con el resaltado
+  // largo en pantalla (entre 1,5 y 4 segundos). Con "Reducir movimiento" del panel de accesibilidad aparece
+  // directo en la llegada: es la misma preferencia que el resto del visor (no la del sistema, que en Windows
+  // suele estar activa sin que la persona lo sepa). Se va con el resaltado
   const animacionViaje = useRef(0);
   const [modoViaje, setModoViaje] = useState<{ modo: ModoTransporte; haciaIzquierda: boolean } | null>(null);
   function recorrer(camino: LineString, modo: ModoTransporte) {
@@ -767,8 +768,7 @@ export default function Visor({ parametros }: { parametros: string }) {
         return m?.modo === modo && m.haciaIzquierda === haciaIzquierda ? m : { modo, haciaIzquierda };
       });
     };
-    const quieto = duracion() === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (quieto) return ubicar(1);
+    if (duracion() === 0) return ubicar(1);
     ubicar(0);
     const espera = duracion(); // que termine de encuadrar
     const total = Math.min(4000, Math.max(1500, camino.getLength() / (mapa.getView().getResolution() ?? 1) * 6));
