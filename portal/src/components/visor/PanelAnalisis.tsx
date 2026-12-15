@@ -518,6 +518,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
                 _destino: `Destino ${f.destino + 1}`,
               })),
               geometrias: filas.map((f) => geometrias[f.origen]),
+              ...(red && { recorridos: filas.map((f) => (isNaN(f.metros) ? undefined : { desde: f.punto, hasta: puntos[f.destino], modo })) }),
               archivo: `distancias ${entrada.titulo}`,
               aviso,
             },
@@ -535,7 +536,8 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
             ),
             detalle: (
               <>
-                Las líneas del mapa están en el panel Capas como <b>Resultado: {titulo}</b>.{red && " La distancia es la del recorrido por calles y rutas."}
+                Las líneas del mapa están en el panel Capas como <b>Resultado: {titulo}</b>.
+                {red && " Unen cada uno con el lugar en línea recta, pero la distancia es la del recorrido por calles y rutas: para ver el camino, tocá su fila en la lista."}
               </>
             ),
           });
@@ -582,6 +584,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
                 _distancia: Math.round(l.metros),
               })),
               geometrias,
+              recorridos: llegan.map((l) => ({ desde: l.punto, hasta: lugar, modo })),
               archivo: `tiempo de llegada ${entrada.titulo}`,
               aviso,
             },

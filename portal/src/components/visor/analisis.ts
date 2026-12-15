@@ -133,6 +133,7 @@ export type Tabla = {
   columnas: Columna[];
   filas: Record<string, unknown>[];
   geometrias?: (Geometry | undefined)[]; // EPSG:3857, para ir al elemento con clic en la fila
+  recorridos?: (Recorrido | undefined)[]; // por calles: con clic en la fila se dibuja el camino
   archivo: string; // nombre del CSV
   aviso?: string;
 };
@@ -557,7 +558,7 @@ export async function distancias(
   return salida;
 }
 
-export type Llegada = { indice: number; metros: number; segundos: number };
+export type Llegada = { indice: number; metros: number; segundos: number; punto: number[] };
 
 // Elementos que llegan al lugar [lon, lat] por la red vial en menos de "minutos", del más rápido al más lento
 export async function llegada(
@@ -580,9 +581,30 @@ export async function llegada(
   const rutas = await distancias(cerca.map((c) => c.f), [lugar], "red", modo, (n) => alAvanzar?.(n, cerca.length));
   const llegan = rutas
     .filter((r) => r.segundos != null && r.segundos <= minutos * 60)
-    .map((r) => ({ indice: cerca[r.origen].indice, metros: r.metros, segundos: r.segundos! }))
+    .map((r) => ({ indice: cerca[r.origen].indice, metros: r.metros, segundos: r.segundos!, punto: r.punto }))
     .sort((a, b) => a.segundos - b.segundos);
   return { llegan, candidatos: cerca.length };
+}
+
+// Camino por calles y rutas entre dos lugares [lon, lat]. La tabla de distancias (table/v1) no trae el
+// trazado y pedirlo para cada elemento cargaría al servidor público de ruteo: se pide uno por vez, cuando
+// se elige su fila, y se guarda por si se vuelve a elegir. Devuelve las coordenadas (EPSG:4326) o null
+export type Recorrido = { desde: number[]; hasta: number[]; modo: ModoTransporte };
+const trazados = new Map<string, number[][]>();
+export async function trazarRecorrido({ desde, hasta, modo }: Recorrido): Promise<number[][] | null> {
+  const coords = [desde, hasta].map(([lon, lat]) => `${lon.toFixed(6)},${lat.toFixed(6)}`).join(";");
+  const clave = `${modo}/${coords}`;
+  if (trazados.has(clave)) return trazados.get(clave)!;
+  const r = await fetch(`${RUTEO}/routed-${PERFIL[modo]}/route/v1/driving/${coords}?overview=full&geometries=geojson`, {
+    signal: AbortSignal.timeout(20_000),
+  }).catch(() => null);
+  const datos = await r?.json().catch(() => null);
+  const linea: number[][] | undefined = r?.ok && datos?.code === "Ok" ? datos.routes?.[0]?.geometry?.coordinates : undefined;
+  if (!linea?.length) return null;
+  // El servidor arranca y termina en la calle más cercana: se suman los lugares para que la línea llegue a ellos
+  const completa = [desde, ...linea, hasta];
+  trazados.set(clave, completa);
+  return completa;
 }
 
 // --- Formatos ---

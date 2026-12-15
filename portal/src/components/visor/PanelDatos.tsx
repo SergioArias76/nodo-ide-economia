@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { Geometry } from "ol/geom";
 import { ArrowDown, ArrowUp, ArrowUpDown, Download, LoaderCircle, Maximize2, Minimize2, Table, X } from "lucide-react";
-import { csv, type Tabla } from "./analisis";
+import { csv, type Recorrido, type Tabla } from "./analisis";
 import { descargarTexto } from "./exportar";
 import { BotonIcono, reset, tarjeta } from "./ui";
 
@@ -19,7 +19,7 @@ type Props = {
   ampliado: boolean;
   onAmpliar: () => void;
   onCerrar: () => void;
-  onIr: (g: Geometry) => void;
+  onIr: (g: Geometry, recorrido?: Recorrido) => void;
 };
 
 const PAGINA = 200;
@@ -62,7 +62,7 @@ export default function PanelDatos({ datos, ampliado, onAmpliar, onCerrar, onIr 
   );
 }
 
-function Listo({ tablas, onIr }: { tablas: Tabla[]; onIr: (g: Geometry) => void }) {
+function Listo({ tablas, onIr }: { tablas: Tabla[]; onIr: Props["onIr"] }) {
   const [activa, setActiva] = useState(0);
   const tabla = tablas[activa];
   return (
@@ -100,7 +100,7 @@ function Listo({ tablas, onIr }: { tablas: Tabla[]; onIr: (g: Geometry) => void 
   );
 }
 
-function Contenido({ tabla, onIr }: { tabla: Tabla; onIr: (g: Geometry) => void }) {
+function Contenido({ tabla, onIr }: { tabla: Tabla; onIr: Props["onIr"] }) {
   const [orden, setOrden] = useState<{ clave: string; asc: boolean } | null>(null);
   const [mostrar, setMostrar] = useState(PAGINA);
   const [elegida, setElegida] = useState<number | null>(null);
@@ -128,7 +128,7 @@ function Contenido({ tabla, onIr }: { tabla: Tabla; onIr: (g: Geometry) => void 
         <span>
           Total: <b className="text-texto tabular-nums">{tabla.filas.length.toLocaleString("es-AR")}</b>
         </span>
-        {tabla.geometrias && <span>Clic en una fila para verla en el mapa</span>}
+        {tabla.geometrias && <span>{tabla.recorridos ? "Clic en una fila para ver en el mapa su camino por calles" : "Clic en una fila para verla en el mapa"}</span>}
         {tabla.aviso && <span className="w-full text-texto">{tabla.aviso}</span>}
       </div>
       <div className="min-h-0 flex-1 overflow-auto border-t border-borde/70">
@@ -166,7 +166,7 @@ function Contenido({ tabla, onIr }: { tabla: Tabla; onIr: (g: Geometry) => void 
                 return (
                   <tr
                     key={i}
-                    onClick={g ? () => (setElegida(i), onIr(g)) : undefined}
+                    onClick={g ? () => (setElegida(i), onIr(g, tabla.recorridos?.[i])) : undefined}
                     className={
                       "border-t border-borde/60 " +
                       (g ? "cursor-pointer hover:bg-superficie " : "") +

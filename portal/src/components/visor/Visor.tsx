@@ -14,7 +14,7 @@ import XYZ from "ol/source/XYZ";
 import ImageWMS from "ol/source/ImageWMS";
 import VectorSource from "ol/source/Vector";
 import WMSCapabilities from "ol/format/WMSCapabilities";
-import { Point, type Geometry } from "ol/geom";
+import { LineString, Point, type Geometry } from "ol/geom";
 import { circular } from "ol/geom/Polygon";
 import { ScaleLine } from "ol/control";
 import { Draw } from "ol/interaction";
@@ -37,7 +37,7 @@ import BarraHerramientas from "./BarraHerramientas";
 import PanelAnalisis from "./PanelAnalisis";
 import { EXTENSION_CHUBUT, LIMITE_VISTA, capaMascara, enChubut, recortarAChubut } from "./chubut";
 import PanelDatos, { type EstadoDatos } from "./PanelDatos";
-import { MAXIMO_DESTINOS, areaDeExtension, disolverCapa, tablaDeAtributos, type Proceso } from "./analisis";
+import { MAXIMO_DESTINOS, areaDeExtension, disolverCapa, tablaDeAtributos, trazarRecorrido, type Proceso, type Recorrido } from "./analisis";
 import { consultar, fichaNodo, hayDatoEn } from "./consulta";
 import { useHerramientas } from "./useHerramientas";
 import { capturaPng, imprimirPdf } from "./exportar";
@@ -721,14 +721,25 @@ export default function Visor({ parametros }: { parametros: string }) {
     if (panel !== "analisis" && alCapturar.current) terminarCaptura(false);
   }, [panel, capaMarcas, terminarCaptura]);
 
-  // Elemento elegido en el panel de datos: se resalta y se encuadra
-  function irAGeometria(g: Geometry) {
+  // Elemento elegido en el panel de datos: se resalta y se encuadra. En las distancias y tiempos por calles
+  // se dibuja además su camino (lo pide al servidor de ruteo; si se elige otra fila antes, se descarta)
+  const recorridoPedido = useRef(0);
+  async function irAGeometria(g: Geometry, recorrido?: Recorrido) {
     cerrarConsulta();
     resaltado.clear();
     const marca = new Feature(g);
     marca.set("color", "#21708c");
     resaltado.addFeature(marca);
-    encuadrar(g.getExtent(), 16);
+    const pedido = ++recorridoPedido.current;
+    if (!recorrido) return encuadrar(g.getExtent(), 16);
+    const linea = await trazarRecorrido(recorrido);
+    if (pedido !== recorridoPedido.current) return;
+    if (!linea) return encuadrar(g.getExtent(), 16); // sin respuesta del ruteo: al menos el elemento
+    const camino = new LineString(linea.map((c) => fromLonLat(c)));
+    const trazo = new Feature(camino);
+    trazo.set("color", "#ff682c");
+    resaltado.addFeature(trazo);
+    encuadrar(camino.getExtent(), 17);
   }
 
   // Tabla de atributos de una capa: las del catálogo nacional, solo en la extensión del mapa (son de todo el país)
@@ -789,8 +800,14 @@ export default function Visor({ parametros }: { parametros: string }) {
 
   function encuadrar(extension: Extent, maxZoom = 15) {
     const ancho = raiz.current!.clientWidth;
-    const izquierda = panel && ancho >= 640 ? 440 : 24;
-    mapa?.getView().fit(extension, { padding: [80, 80, 80, izquierda], maxZoom, duration: duracion() });
+    const alto = raiz.current!.clientHeight;
+    const escritorio = ancho >= 640;
+    const izquierda = panel && escritorio ? 440 : 24;
+    // El panel de datos tapa la derecha (en el celular, la mitad de abajo): lo encuadrado queda fuera de él,
+    // dejando siempre al menos 160 px de mapa libre
+    const derecha = datos && escritorio ? Math.min((datosAmpliado ? ancho * 0.5 : 336) + 24, Math.max(80, ancho - izquierda - 160)) : 80;
+    const abajo = datos && !escritorio ? Math.min(alto * 0.55 + 24, alto - 200) : 80;
+    mapa?.getView().fit(extension, { padding: [80, derecha, abajo, izquierda], maxZoom, duration: duracion() });
   }
 
   function agregarWms(w: CapaWms) {
