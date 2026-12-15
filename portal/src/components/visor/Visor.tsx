@@ -23,7 +23,7 @@ import { fromLonLat, toLonLat, transformExtent } from "ol/proj";
 import { boundingExtent, type Extent } from "ol/extent";
 import type { FeatureLike } from "ol/Feature";
 import "ol/ol.css";
-import { Check, Minus, Plus, X } from "lucide-react";
+import { Bike, Car, Check, Minus, PersonStanding, Plus, X } from "lucide-react";
 import { BASE_INICIAL, CAPAS_NODO, MAPAS_BASE, PUBLIC_GEOSERVER, SIN_BASE, WORKSPACE, temaDe, type CapaNodo } from "@/lib/config";
 import catalogoIdera from "@/lib/capas-idera.json";
 import { ALERTAS_SMN, CAPAS_ALERTAS, COLORES_NIVEL, GRUPO_ALERTAS, leyendaAlerta } from "@/lib/capas-alertas";
@@ -37,7 +37,7 @@ import BarraHerramientas from "./BarraHerramientas";
 import PanelAnalisis from "./PanelAnalisis";
 import { EXTENSION_CHUBUT, LIMITE_VISTA, capaMascara, enChubut, recortarAChubut } from "./chubut";
 import PanelDatos, { type EstadoDatos } from "./PanelDatos";
-import { MAXIMO_DESTINOS, areaDeExtension, disolverCapa, tablaDeAtributos, trazarRecorrido, type Proceso, type Recorrido } from "./analisis";
+import { MAXIMO_DESTINOS, areaDeExtension, disolverCapa, tablaDeAtributos, trazarRecorrido, type ModoTransporte, type Proceso, type Recorrido } from "./analisis";
 import { consultar, fichaNodo, hayDatoEn } from "./consulta";
 import { useHerramientas } from "./useHerramientas";
 import { capturaPng, imprimirPdf } from "./exportar";
@@ -304,6 +304,7 @@ function crearMapa(consulta: string) {
   const inicial = leerUrl(consulta);
   const nodoPopup = document.createElement("div");
   const nodoTexto = document.createElement("div");
+  const nodoViaje = document.createElement("div");
   const bases: Record<string, TileLayer<XYZ>> = {};
   const resaltado = new VectorSource();
   const ubicacion = new VectorSource();
@@ -351,6 +352,8 @@ function crearMapa(consulta: string) {
     autoPan: { animation: { duration: 250 }, margin: MARGEN_FICHA },
   });
   const editor = new Overlay({ element: nodoTexto, positioning: "bottom-center", offset: [0, -8] });
+  // Ícono del modo de viaje que recorre el camino por calles elegido en la tabla de datos
+  const viaje = new Overlay({ element: nodoViaje, positioning: "center-center", stopEvent: false });
 
   const mapa = new Map({
     controls: [],
@@ -371,7 +374,7 @@ function crearMapa(consulta: string) {
       capaMarcas,
       new VectorLayer({ source: resaltado, style: estiloResaltado, zIndex: Z.resaltado }),
     ],
-    overlays: [popup, editor],
+    overlays: [popup, editor, viaje],
     // El centro del mapa queda dentro de la Argentina continental (los proveedores están en todo el país)
     view: new View({
       center: fromLonLat([inicial.lon, inicial.lat]),
@@ -383,7 +386,7 @@ function crearMapa(consulta: string) {
     }),
   });
 
-  return { mapa, nodo, catalogo, inicial, bases, popup, editor, resaltado, ubicacion, marcaAnalisis, capaMarcas, nodoPopup, nodoTexto };
+  return { mapa, nodo, catalogo, inicial, bases, popup, editor, viaje, resaltado, ubicacion, marcaAnalisis, capaMarcas, nodoPopup, nodoTexto, nodoViaje };
 }
 
 // parametros: los de la dirección con la que se abrió (solo cuentan al abrir)
@@ -393,7 +396,7 @@ export default function Visor({ parametros }: { parametros: string }) {
   const contenedor = useRef<HTMLDivElement>(null);
   const escalaRef = useRef<HTMLDivElement>(null);
   const [v] = useState(() => crearMapa(parametros));
-  const { mapa, inicial, bases, popup, editor, resaltado, ubicacion, marcaAnalisis, capaMarcas } = v;
+  const { mapa, inicial, bases, popup, editor, viaje, resaltado, ubicacion, marcaAnalisis, capaMarcas } = v;
   const [capas, setCapas] = useState<CapaVisor[]>(() => [...v.nodo, ...v.catalogo]);
   const [base, setBase] = useState(inicial.base);
   const [panel, setPanel] = useState<Panel | null>(() => (window.innerWidth < 640 ? null : "capas"));
@@ -744,7 +747,51 @@ export default function Visor({ parametros }: { parametros: string }) {
     trazo.set("color", "#ff682c");
     resaltado.addFeature(trazo);
     encuadrar(camino.getExtent(), 17);
+    recorrer(camino, recorrido.modo);
   }
+
+  // El ícono del modo de viaje va del elemento al lugar por el camino y queda en la llegada. Tarda según el
+  // largo en pantalla (entre 1,5 y 4 segundos); sin animaciones (preferencia de accesibilidad o del sistema)
+  // aparece directo en la llegada. Se va con el resaltado
+  const animacionViaje = useRef(0);
+  const [modoViaje, setModoViaje] = useState<{ modo: ModoTransporte; haciaIzquierda: boolean } | null>(null);
+  function recorrer(camino: LineString, modo: ModoTransporte) {
+    cancelAnimationFrame(animacionViaje.current);
+    const ubicar = (fraccion: number) => {
+      const punto = camino.getCoordinateAt(fraccion);
+      const adelante = camino.getCoordinateAt(Math.min(1, fraccion + 0.01));
+      const atras = camino.getCoordinateAt(Math.max(0, fraccion - 0.01));
+      viaje.setPosition(punto);
+      setModoViaje((m) => {
+        const haciaIzquierda = adelante[0] === atras[0] ? (m?.haciaIzquierda ?? false) : adelante[0] < atras[0];
+        return m?.modo === modo && m.haciaIzquierda === haciaIzquierda ? m : { modo, haciaIzquierda };
+      });
+    };
+    const quieto = duracion() === 0 || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (quieto) return ubicar(1);
+    ubicar(0);
+    const espera = duracion(); // que termine de encuadrar
+    const total = Math.min(4000, Math.max(1500, camino.getLength() / (mapa.getView().getResolution() ?? 1) * 6));
+    const inicio = performance.now() + espera;
+    const paso = (ahora: number) => {
+      const t = Math.min(1, Math.max(0, (ahora - inicio) / total));
+      ubicar(t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2); // arranca y frena suave
+      if (t < 1) animacionViaje.current = requestAnimationFrame(paso);
+    };
+    animacionViaje.current = requestAnimationFrame(paso);
+  }
+  useEffect(() => {
+    const quitar = () => {
+      cancelAnimationFrame(animacionViaje.current);
+      viaje.setPosition(undefined);
+      setModoViaje(null);
+    };
+    resaltado.on("clear", quitar);
+    return () => {
+      resaltado.un("clear", quitar);
+      cancelAnimationFrame(animacionViaje.current);
+    };
+  }, [resaltado, viaje]);
 
   // Tabla de atributos de una capa: las del catálogo nacional, solo en la extensión del mapa (son de todo el país)
   async function verAtributos(c: CapaVisor) {
@@ -1162,6 +1209,18 @@ export default function Visor({ parametros }: { parametros: string }) {
           {aviso}
         </div>
       )}
+
+      {modoViaje &&
+        createPortal(
+          <span
+            aria-hidden
+            className="grid size-8 place-items-center rounded-full border-2 border-white bg-[#ff682c] text-white shadow-md"
+            style={{ transform: modoViaje.haciaIzquierda ? "scaleX(-1)" : undefined }}
+          >
+            {modoViaje.modo === "auto" ? <Car className="size-4.5" /> : modoViaje.modo === "bici" ? <Bike className="size-4.5" /> : <PersonStanding className="size-4.5" />}
+          </span>,
+          v.nodoViaje,
+        )}
 
       {consulta &&
         createPortal(
