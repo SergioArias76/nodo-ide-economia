@@ -7,7 +7,7 @@ import { ALTO, ANCHO, enRecuadro, proyectar } from "@/lib/proyeccion-chubut";
 import type { Localidad, Opciones, Resultado, Rubro } from "@/lib/buscar-proveedores";
 import Contador from "./Contador";
 
-// Portada de inicio: "¿Qué proveedor del Estado buscás?". Se elige un rubro y/o una localidad y al
+// Portada de inicio: "¿Qué tipo de proveedor buscás y dónde?". Se elige un rubro y/o una localidad y al
 // instante se ve cuántos proveedores hay, dónde (círculos sobre el mapa del Chubut) y algunos nombres,
 // con el acceso al visor ya filtrado. Los datos vienen de /api/buscar (resumen calculado en el servidor).
 
@@ -214,7 +214,7 @@ export default function BuscadorProveedores({ encabezado, contorno }: { encabeza
         {encabezado}
 
         <div className="busqueda" role="search">
-          <label htmlFor={`${idLista}-campo`} className="busqueda-pregunta">¿Qué proveedor del Estado buscás?</label>
+          <label htmlFor={`${idLista}-campo`} className="busqueda-pregunta">¿Qué tipo de proveedor buscás y dónde?</label>
           <div className={`busqueda-caja${abierto && sugerencias.length ? " abierta" : ""}`}>
             <Search className="busqueda-lupa" aria-hidden />
             {rubro && (
