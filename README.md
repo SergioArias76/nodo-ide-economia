@@ -145,6 +145,8 @@ datos/           Datos de trabajo locales y cachés de geocodificación (no vers
 | `configurar-geonetwork.sh` | Reemplaza la contraseña de fábrica de GeoNetwork |
 | `actualizar-capas-idera.mjs` | Regenera el catálogo de capas nacionales del visor |
 | `generar-limite-chubut.mjs` | Regenera el límite del Chubut que recorta y filtra las capas del visor |
+| `importar-limites-gobiernos-locales.mjs` | Copia al nodo los límites de los gobiernos locales del Chubut (capa `municipio` del IGN) |
+| `generar-estilos-poblacion.mjs` | Genera los estilos de las capas de población (coropletas por clases) |
 | `importar-capas-nacionales.mjs` | Copia al nodo (esquema y workspace `nacional`) las capas nacionales con WFS recortadas al Chubut, con el estilo de origen; programarlo semanal |
 | `crear-usuario-ubicaciones.sh` | Crea en una base existente el usuario de la pantalla de ubicación manual |
 | `generar-estilos-nacionales.mjs` | Genera los íconos y estilos propios de las capas nacionales de puntos |
@@ -158,6 +160,7 @@ datos/           Datos de trabajo locales y cachés de geocodificación (no vers
 - [Prueba local (Windows)](docs/prueba-local.md)
 - [Despliegue](docs/despliegue.md)
 - [Convenciones de datos y metadatos](docs/convenciones.md)
+- [Población del Censo 2022](docs/datos-poblacion.md)
 - [Datos de prueba: proveedores](docs/datos-proveedores.md)
 - [API de proveedores (propuesta)](docs/api-proveedores.md)
 - [Hoja de ruta](docs/roadmap.md)

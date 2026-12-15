@@ -173,8 +173,21 @@ function Simbolo({ c }: { c: CapaVisor }) {
       </svg>
     );
   }
+  const clases = c.nodo?.simbolo.clases?.valores;
+  if (clases) {
+    // Cuadrado partido en las clases de la coropleta, de la más baja a la más alta
+    const ancho = 14 / clases.length;
+    return (
+      <svg viewBox="0 0 20 20" className="size-5 shrink-0" aria-hidden>
+        {clases.map((k, i) => (
+          <rect key={k.color} x={3 + i * ancho} y={3} width={ancho} height={14} fill={k.color} />
+        ))}
+        <rect x={3} y={3} width={14} height={14} rx={2} fill="none" stroke="#d4d4d4" strokeWidth={1} />
+      </svg>
+    );
+  }
   const color = c.nodo?.simbolo.color ?? c.color ?? "#888";
-  const circulo = (r: number, cx: number, cy: number, op = 1) => (
+  const circulo =(r: number, cx: number, cy: number, op = 1) => (
     <circle cx={cx} cy={cy} r={r} fill={color} fillOpacity={op} stroke="#fff" strokeWidth={1} />
   );
   return (
@@ -299,6 +312,20 @@ function FilaCapa({ c, localidades, rubros, onCambiar, onFiltrar, onZoom, onQuit
           </span>
           {c.nodo.aproximadas}
         </p>
+      )}
+      {/* Leyenda de la coropleta: los mismos colores que el estilo de GeoServer */}
+      {c.nodo?.simbolo.clases && c.visible && (
+        <div className="px-3 pb-2 pl-[2.1rem] text-xs text-tenue">
+          <p className="m-0 mb-1">{c.nodo.simbolo.clases.titulo}</p>
+          <ul className="m-0 grid list-none grid-cols-2 gap-x-3 gap-y-0.5 p-0">
+            {c.nodo.simbolo.clases.valores.map((k) => (
+              <li key={k.color} className="flex items-center gap-1.5">
+                <span aria-hidden className="size-3 shrink-0 rounded-sm border border-borde" style={{ background: k.color }} />
+                {k.etiqueta}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
       {c.nodo?.filtroLocalidad && c.localidades && localidades.length > 0 && (
         <FiltroLista

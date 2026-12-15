@@ -306,7 +306,7 @@ function crearMapa(consulta: string) {
   const marcaAnalisis = new VectorSource();
   const capaMarcas = new VectorLayer({ source: marcaAnalisis, style: estiloMarcaAnalisis, zIndex: Z.dibujo });
   const nodo: CapaVisor[] = CAPAS_NODO.map((c) => {
-    const visible = inicial.capas ? inicial.capas.includes(corto(c.nombre)) : true;
+    const visible = inicial.capas ? inicial.capas.includes(corto(c.nombre)) : !c.apagada;
     const todos = c.filtro?.opciones.map((o) => o.valor) ?? [];
     const enUrl = c.filtro && inicial.filtros[c.filtro.atributo]?.split(",").filter((v) => todos.includes(v));
     const filtro = c.filtro ? (enUrl ?? todos) : undefined;
@@ -327,7 +327,7 @@ function crearMapa(consulta: string) {
       // los proveedores del Estado provincial están en todo el país
       capa: new ImageLayer({
         visible,
-        zIndex: Z.superpuesta,
+        zIndex: c.simbolo.clases ? Z.areas : Z.superpuesta,
         source: new ImageWMS({
           url: `${PUBLIC_GEOSERVER}/wms`,
           params: { LAYERS: c.nombre, CQL_FILTER: cqlCapa(c, filtro, localidades, rubros) },

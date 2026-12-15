@@ -59,7 +59,8 @@ export type Modo =
   | "borrar";
 
 // Orden de dibujo de las capas
-export const Z = { base: 0, mascara: 2, catalogo: 5, superpuesta: 10, resultado: 20, grilla: 40, dibujo: 50, resaltado: 60 } as const;
+// areas: capas del nodo de áreas coloreadas (población), debajo de los puntos del catálogo y de los proveedores
+export const Z = { base: 0, mascara: 2, areas: 3, catalogo: 5, superpuesta: 10, resultado: 20, grilla: 40, dibujo: 50, resaltado: 60 } as const;
 
 // Filtros activos de una capa del nodo, para que se vea en el análisis y en la impresión qué proveedores son
 export function detalleFiltro(c?: CapaVisor) {

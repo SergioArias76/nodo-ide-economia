@@ -20,8 +20,10 @@ export type CapaNodo = {
   atributoTitulo: string; // atributo que encabeza la ficha de consulta
   nota?: string; // aclaración breve en el panel de capas
   aproximadas?: string; // leyenda de los elementos sin relleno (ubicación aproximada), si la capa los distingue
-  // Símbolo de la leyenda: debe coincidir con el estilo de geoserver/estilos/<capa>.sld
-  simbolo: { color: string; proporcional?: boolean };
+  // Símbolo de la leyenda: debe coincidir con el estilo de geoserver/estilos/<capa>.sld. Con clases, la
+  // capa es de áreas coloreadas por un valor (titulo dice cuál) y la leyenda las lista al prenderla
+  simbolo: { color: string; proporcional?: boolean; clases?: { titulo: string; valores: Clase[] } };
+  apagada?: boolean; // arranca sin mostrarse (las de áreas taparían el mapa)
   // Filtro por valores de un atributo (casillas en el panel; se aplica con CQL_FILTER de GeoServer)
   filtro?: { atributo: string; opciones: { valor: string; etiqueta: string; color: string; icono?: string }[] };
   // Filtro por localidad (buscador en el panel; CQL_FILTER sobre el atributo "localidad"). La lista
@@ -59,6 +61,24 @@ const cuit = (v: Valor) => {
   return /^\d{11}$/.test(s) ? `${s.slice(0, 2)}-${s.slice(2, 10)}-${s.slice(10)}` : s;
 };
 const entero = (v: Valor) => (v == null ? "" : Number(v).toLocaleString("es-AR"));
+const decimal = (v: Valor) => (v == null ? "" : Number(v).toLocaleString("es-AR", { maximumFractionDigits: 1 }));
+const porcentaje = (v: Valor) => (v == null ? "" : `${Number(v) > 0 ? "+" : ""}${decimal(v)} %`);
+
+export type Clase = { color: string; etiqueta: string };
+// Mismas clases y colores que scripts/generar-estilos-poblacion.mjs (los SLD de GeoServer)
+const CLASES_DENSIDAD: Clase[] = [
+  { color: "#e3eff3", etiqueta: "Menos de 1" },
+  { color: "#a9cdd9", etiqueta: "De 1 a 5" },
+  { color: "#5894a7", etiqueta: "De 5 a 15" },
+  { color: "#21708c", etiqueta: "15 o más" },
+];
+const CLASES_PROVEEDORES_10MIL: Clase[] = [
+  { color: "#ffe5d9", etiqueta: "Menos de 75" },
+  { color: "#ffb48f", etiqueta: "De 75 a 150" },
+  { color: "#ff682c", etiqueta: "De 150 a 250" },
+  { color: "#c7471a", etiqueta: "250 o más" },
+];
+const FUENTE_CENSO = "INDEC, Censo 2022";
 
 // Capas del nodo que muestra el visor. Agregar aquí a medida que se publiquen en GeoServer.
 export const CAPAS_NODO: CapaNodo[] = [
@@ -102,6 +122,42 @@ export const CAPAS_NODO: CapaNodo[] = [
       { atributo: "departamento", etiqueta: "Departamento" },
       { atributo: "precision", etiqueta: "Ubicación", formato: precisionDe },
       { atributo: "fuente_datos", etiqueta: "Fuente de los datos" },
+    ],
+  },
+  {
+    nombre: `${WORKSPACE}:poblacion_gobierno_local`,
+    titulo: "Proveedores por habitante (gobiernos locales)",
+    grupo: "Población",
+    atributoTitulo: "gobierno_local",
+    nota: `Municipios, comisiones de fomento y comunas. ${FUENTE_CENSO}`,
+    apagada: true,
+    simbolo: { color: "#ff682c", clases: { titulo: "Proveedores cada 10.000 habitantes", valores: CLASES_PROVEEDORES_10MIL } },
+    campos: [
+      { atributo: "tipo", etiqueta: "Tipo" },
+      { atributo: "poblacion", etiqueta: "Población (2022)", formato: entero },
+      { atributo: "viviendas", etiqueta: "Viviendas", formato: entero },
+      { atributo: "superficie_km2", etiqueta: "Superficie del ejido (km²)", formato: decimal },
+      { atributo: "densidad", etiqueta: "Habitantes por km²", formato: decimal },
+      { atributo: "cant_proveedores", etiqueta: "Proveedores", formato: entero },
+      { atributo: "proveedores_10mil", etiqueta: "Proveedores cada 10.000 habitantes", formato: decimal },
+    ],
+  },
+  {
+    nombre: `${WORKSPACE}:poblacion_departamento`,
+    titulo: "Población por departamento",
+    grupo: "Población",
+    atributoTitulo: "departamento",
+    nota: FUENTE_CENSO,
+    apagada: true,
+    simbolo: { color: "#21708c", clases: { titulo: "Habitantes por km²", valores: CLASES_DENSIDAD } },
+    campos: [
+      { atributo: "poblacion_2022", etiqueta: "Población (2022)", formato: entero },
+      { atributo: "poblacion_2010", etiqueta: "Población (2010)", formato: entero },
+      { atributo: "variacion_pct", etiqueta: "Variación 2010-2022", formato: porcentaje },
+      { atributo: "superficie_km2", etiqueta: "Superficie (km²)", formato: decimal },
+      { atributo: "densidad", etiqueta: "Habitantes por km²", formato: decimal },
+      { atributo: "cant_proveedores", etiqueta: "Proveedores", formato: entero },
+      { atributo: "proveedores_10mil", etiqueta: "Proveedores cada 10.000 habitantes", formato: decimal },
     ],
   },
 ];
