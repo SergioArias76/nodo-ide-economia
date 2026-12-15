@@ -48,6 +48,15 @@ server {
         add_header Cache-Control $cache_geoserver;
     }
 
+    # Ruteo propio (OSRM, un servicio por modo de viaje; ver scripts/preparar-ruteo.sh). Misma forma de
+    # URL que routing.openstreetmap.de: /ruteo/routed-<modo>/<servicio>/v1/driving/<coordenadas>
+    location ~ ^/ruteo/routed-(?<modo>car|bike|foot)/(route|table)/ {
+        resolver 127.0.0.11 valid=30s;
+        rewrite ^/ruteo/routed-[a-z]+(/.*)$ $1 break;
+        proxy_pass http://osrm-$modo:5000;
+        proxy_read_timeout 60s;
+    }
+
     location /geonetwork/ {
         proxy_pass http://geonetwork:8080/geonetwork/;
         proxy_read_timeout 300s;

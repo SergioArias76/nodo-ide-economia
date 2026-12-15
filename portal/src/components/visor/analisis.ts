@@ -38,9 +38,10 @@ export type GFeatures = GFeature<GGeometry, GeoJsonProperties>[];
 // Máximo de elementos que se descargan por WFS (los 12.000 proveedores pesan unos 8 MB). El conteo no
 // tiene tope: lo resuelve el servidor.
 export const MAXIMO = 20000;
-// El servidor público de ruteo (FOSSGIS, routing.openstreetmap.de) acepta hasta 100 puntos por consulta
-const RUTEO = "https://routing.openstreetmap.de";
-const PUNTOS_RUTEO = 95;
+// Ruteo propio del nodo (OSRM detrás de nginx, ver scripts/preparar-ruteo.sh), con la misma forma de URL
+// que el público routing.openstreetmap.de. Acepta hasta 1000 puntos por consulta (--max-table-size)
+const RUTEO = "/ruteo";
+const PUNTOS_RUTEO = 600;
 export const MAXIMO_RUTEO = 500;
 export const MAXIMO_DESTINOS = 10;
 // Algunos servicios nacionales tardan (el del IGN, a veces más de 40 segundos): se espera hasta 90
@@ -587,8 +588,8 @@ export async function llegada(
 }
 
 // Camino por calles y rutas entre dos lugares [lon, lat]. La tabla de distancias (table/v1) no trae el
-// trazado y pedirlo para cada elemento cargaría al servidor público de ruteo: se pide uno por vez, cuando
-// se elige su fila, y se guarda por si se vuelve a elegir. Devuelve las coordenadas (EPSG:4326) o null
+// trazado: se pide aparte (route/v1) y se guarda por si se vuelve a elegir. Devuelve las coordenadas
+// (EPSG:4326) o null
 export type Recorrido = { desde: number[]; hasta: number[]; modo: ModoTransporte };
 const trazados = new Map<string, number[][]>();
 export async function trazarRecorrido({ desde, hasta, modo }: Recorrido): Promise<number[][] | null> {
@@ -605,6 +606,26 @@ export async function trazarRecorrido({ desde, hasta, modo }: Recorrido): Promis
   const completa = [desde, ...linea, hasta];
   trazados.set(clave, completa);
   return completa;
+}
+
+// Caminos de muchos recorridos (distancias por calles): de a pocos pedidos a la vez y hasta MAXIMO_TRAZADOS
+// (con varios destinos puede haber más filas). Los demás quedan en null (línea recta)
+export const MAXIMO_TRAZADOS = 500;
+const PEDIDOS_SIMULTANEOS = 8;
+export async function trazarRecorridos(recorridos: Recorrido[], alAvanzar?: (hechos: number) => void): Promise<(number[][] | null)[]> {
+  const salida: (number[][] | null)[] = recorridos.map(() => null);
+  const cuantos = Math.min(recorridos.length, MAXIMO_TRAZADOS);
+  let siguiente = 0;
+  let hechos = 0;
+  const trabajar = async () => {
+    while (siguiente < cuantos) {
+      const i = siguiente++;
+      salida[i] = await trazarRecorrido(recorridos[i]);
+      alAvanzar?.(++hechos);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PEDIDOS_SIMULTANEOS, cuantos) }, trabajar));
+  return salida;
 }
 
 // --- Formatos ---

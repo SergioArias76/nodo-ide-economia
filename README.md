@@ -145,6 +145,7 @@ datos/           Datos de trabajo locales y cachés de geocodificación (no vers
 | `configurar-geonetwork.sh` | Reemplaza la contraseña de fábrica de GeoNetwork |
 | `actualizar-capas-idera.mjs` | Regenera el catálogo de capas nacionales del visor |
 | `generar-limite-chubut.mjs` | Regenera el límite del Chubut que recorta y filtra las capas del visor |
+| `preparar-ruteo.sh` | Arma el ruteo propio por calles (OSRM: auto, bicicleta y a pie) desde el extracto de OpenStreetMap de la Argentina |
 | `importar-limites-gobiernos-locales.mjs` | Copia al nodo los límites de los gobiernos locales del Chubut (capa `municipio` del IGN) |
 | `generar-estilos-poblacion.mjs` | Genera los estilos de las capas de población (coropletas por clases) |
 | `importar-capas-nacionales.mjs` | Copia al nodo (esquema y workspace `nacional`) las capas nacionales con WFS recortadas al Chubut, con el estilo de origen; programarlo semanal |

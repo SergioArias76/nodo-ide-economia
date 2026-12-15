@@ -99,6 +99,26 @@ services:
         condition: service_healthy
     mem_limit: 512m
 
+  # Ruteo propio por calles (OSRM): un servicio por modo de viaje, con los grafos que arma
+  # scripts/preparar-ruteo.sh en datos/osrm/<modo>/. nginx los publica en /ruteo/routed-<modo>/
+  osrm-car: &osrm
+    image: ghcr.io/project-osrm/osrm-backend:${OSRM_VERSION}
+    restart: unless-stopped
+    volumes:
+      - ./datos/osrm/car:/datos:ro
+    command: osrm-routed --algorithm mld --mmap --max-table-size 1000 /datos/red.osrm
+    mem_limit: ${OSRM_MEM_AUTO}
+  osrm-bike:
+    <<: *osrm
+    volumes:
+      - ./datos/osrm/bike:/datos:ro
+    mem_limit: ${OSRM_MEM_BICI}
+  osrm-foot:
+    <<: *osrm
+    volumes:
+      - ./datos/osrm/foot:/datos:ro
+    mem_limit: ${OSRM_MEM_PIE}
+
   nginx:
     image: nginx:${NGINX_VERSION}
     restart: unless-stopped

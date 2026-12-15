@@ -86,12 +86,16 @@ const estiloMarcaAnalisis = new Style({
 const GRUPO_RESULTADOS = "Resultados de análisis";
 let idArchivo = 0;
 
-const estiloVector = (color: string) =>
-  new Style({
+// Las distancias por calles sin camino dibujado (más allá de los primeros) van en línea recta punteada
+const estiloVector = (color: string) => {
+  const comun = {
     fill: new Fill({ color: `${color}40` }),
-    stroke: new Stroke({ color, width: 2 }),
     image: new Circle({ radius: 6, fill: new Fill({ color }), stroke: new Stroke({ color: "#fff", width: 1.5 }) }),
-  });
+  };
+  const lleno = new Style({ ...comun, stroke: new Stroke({ color, width: 2 }) });
+  const punteado = new Style({ ...comun, stroke: new Stroke({ color, width: 1.5, lineDash: [6, 6] }) });
+  return (f: FeatureLike) => (String(f.get("trazado") ?? "").startsWith("En línea recta") ? punteado : lleno);
+};
 
 const CLAVES_URL = ["zoom", "lat", "lng", "base", "capas", "localidad", "rubro", "encuadre", "cuit"];
 

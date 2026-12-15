@@ -36,7 +36,22 @@ Colocar en `nginx/certs/`:
 
 Origen a definir con la DGOI (wildcard provincial o Let's Encrypt con certbot).
 
-## 4. Arranque
+## 4. Ruteo por calles
+
+El análisis del visor (distancias y tiempos por calles, y el camino de cada resultado) usa un ruteo propio
+(OSRM), no un servidor público. Antes del primer arranque, y cada mes o dos para tener las calles nuevas:
+
+```bash
+mkdir -p datos/osm
+curl -fL -o datos/osm/argentina-$(date +%y%m%d).osm.pbf https://download.geofabrik.de/south-america/argentina-latest.osm.pbf
+bash scripts/preparar-ruteo.sh
+docker compose up -d --force-recreate osrm-car osrm-bike osrm-foot   # si ya estaba andando
+```
+
+Necesita unos 6 GB de memoria libre y 10 GB de disco mientras arma los grafos (unos minutos por modo).
+Si falla, quedan los grafos anteriores.
+
+## 5. Arranque
 
 ```bash
 docker compose pull
@@ -44,7 +59,7 @@ docker compose up -d
 docker compose logs -f
 ```
 
-## 5. Post-instalación
+## 6. Post-instalación
 
 - [ ] Cambiar contraseña de `admin` en GeoNetwork (por defecto `admin/admin`).
 - [ ] Verificar login de GeoServer con las credenciales del `.env`.

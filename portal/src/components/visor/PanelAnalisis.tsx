@@ -12,10 +12,10 @@ import {
   TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import {
-  AREAS, DERIVADAS, MAXIMO, MAXIMO_DESTINOS, MODOS, OPERACIONES, PROCESOS, RELACIONES, RELACIONES_TEXTO, TIEMPOS, aMapa, alcanceLlegada, aproximados, areaDeExtension,
+  AREAS, DERIVADAS, MAXIMO, MAXIMO_DESTINOS, MAXIMO_TRAZADOS, MODOS, OPERACIONES, PROCESOS, RELACIONES, RELACIONES_TEXTO, TIEMPOS, aMapa, alcanceLlegada, aproximados, areaDeExtension,
   camposDe, columnasDe, compararInfluencia, contar, derivadas, distancias, esAnalizable, estadisticas, formatoDistancia, formatoDuracion,
-  formatoNumero, influencia, llegada, nombreDe, obtener, superposicion,
-  type AreaAnalisis, type CampoEntrada, type Derivada, type Entrada, type GFeatures, type ModoTransporte, type Operacion,
+  formatoNumero, influencia, llegada, nombreDe, obtener, superposicion, trazarRecorridos,
+  type AreaAnalisis, type CampoEntrada, type Derivada, type Entrada, type GFeatures, type ModoTransporte, type Operacion, type Recorrido,
   type Proceso, type Relacion,
 } from "./analisis";
 import type { EstadoDatos } from "./PanelDatos";
@@ -487,14 +487,26 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           const avisoDistancia = [aviso, avisoPrecision(features)].filter(Boolean).join(" ") || undefined;
           const varios = puntos.length > 1;
           const columnas = await columnasDe(entrada);
-          const lineas: GFeatures = filas.map((f) => ({
+          // Por calles, las líneas siguen el camino (los más cercanos, ver trazarRecorridos); el resto, recta
+          const recorridos = filas.map((f) => (red && !isNaN(f.metros) ? { desde: f.punto, hasta: puntos[f.destino], modo } : undefined));
+          const conRuta = recorridos.filter((r): r is Recorrido => !!r);
+          const aTrazar = Math.min(conRuta.length, MAXIMO_TRAZADOS);
+          const trazos = red
+            ? await trazarRecorridos(conRuta, (n) =>
+                setEstado({ tipo: "corriendo", mensaje: `Dibujando los caminos por calles: ${n.toLocaleString("es-AR")} de ${aTrazar.toLocaleString("es-AR")}…` }),
+              )
+            : [];
+          let k = 0;
+          const caminos = recorridos.map((r) => (r ? trazos[k++] : null));
+          const trazados = caminos.filter(Boolean).length;
+          const lineas: GFeatures = filas.map((f, i) => ({
             type: "Feature",
-            geometry: { type: "LineString", coordinates: [f.punto, puntos[f.destino]] },
+            geometry: { type: "LineString", coordinates: caminos[i] ?? [f.punto, puntos[f.destino]] },
             properties: {
               nombre: nombreDe(features[f.origen].properties, entrada.capa),
               ...(varios && { destino: `Destino ${f.destino + 1}` }),
               distancia: formatoDistancia(f.metros),
-              ...(red && { duracion: formatoDuracion(f.segundos) }),
+              ...(red && { duracion: formatoDuracion(f.segundos), trazado: caminos[i] ? "Por calles" : "En línea recta (camino sin dibujar)" }),
             },
           }));
           const titulo = nombre(red ? ` por red vial (${MODOS[modo].toLowerCase()})` : " en línea recta");
@@ -518,7 +530,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
                 _destino: `Destino ${f.destino + 1}`,
               })),
               geometrias: filas.map((f) => geometrias[f.origen]),
-              ...(red && { recorridos: filas.map((f) => (isNaN(f.metros) ? undefined : { desde: f.punto, hasta: puntos[f.destino], modo })) }),
+              ...(red && { recorridos }),
               archivo: `distancias ${entrada.titulo}`,
               aviso,
             },
@@ -537,7 +549,12 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
             detalle: (
               <>
                 Las líneas del mapa están en el panel Capas como <b>Resultado: {titulo}</b>.
-                {red && " Unen cada uno con el lugar en línea recta, pero la distancia es la del recorrido por calles y rutas: para ver el camino, tocá su fila en la lista."}
+                {red &&
+                  (trazados === filas.length
+                    ? " Siguen el camino por calles y rutas."
+                    : trazados > 0
+                      ? ` Los ${trazados.toLocaleString("es-AR")} más cercanos siguen el camino por calles; el resto va en línea recta punteada (su distancia sí es por calles). Para ver el camino de cualquiera, tocá su fila en la lista.`
+                      : " No se pudieron dibujar los caminos: van en línea recta punteada, pero la distancia es por calles. Tocá una fila de la lista para volver a pedir su camino.")}
               </>
             ),
           });
