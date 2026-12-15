@@ -47,6 +47,7 @@ export default function SitioLayout({ children }: { children: React.ReactNode })
               <li><Link href="/visor">Visor de mapas</Link></li>
               <li><Link href="/catalogo">Catálogo de metadatos</Link></li>
               <li><Link href="/ayuda">Guía de uso</Link></li>
+              <li><a href="/instructivo-visor.pdf">Instructivo del visor (PDF)</a></li>
               <li><Link href="/#terminos">Términos de uso</Link></li>
             </ul>
           </div>

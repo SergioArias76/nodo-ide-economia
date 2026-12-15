@@ -19,6 +19,10 @@ export default function Ayuda() {
           los servicios empiezan con la dirección de este sitio: si la ves como <code>/geoserver/…</code>,
           anteponé el dominio (por ejemplo, <code>https://<em>dominio-del-nodo</em>{WMS}</code>).
         </p>
+        <p>
+          Para aprender a usar el visor paso a paso, con ejemplos y capturas, está el{" "}
+          <a href="/instructivo-visor.pdf">instructivo del visor (PDF, 22 páginas)</a>.
+        </p>
         <nav className="indice" aria-label="Secciones">
           <a href="#visor">Visor de mapas</a>
           <a href="#catalogo">Catálogo</a>

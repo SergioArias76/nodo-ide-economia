@@ -17,6 +17,8 @@ import idera from "@/lib/capas-idera.json";
 const ACCESOS = [
   { href: "#servicios", titulo: "Servicios web", texto: "WMS, WFS, WMTS y CSW para usar las capas en QGIS, ArcGIS u otro SIG.", icono: "servicios", externo: false },
   { href: "/ayuda", titulo: "Guía de uso", texto: "Cómo usar el visor, buscar en el catálogo y descargar los datos.", icono: "ayuda", externo: false },
+  // PDF armado con datos/instructivo/armar.py (fuera del repo); al actualizarlo se copia a public/
+  { href: "/instructivo-visor.pdf", titulo: "Instructivo del visor", texto: "Paso a paso con ejemplos, para imprimir o tener a mano. PDF, 22 páginas.", icono: "instructivo", externo: true },
   { href: "https://proveedores.chubut.gob.ar/", titulo: "Registro de Proveedores", texto: "Inscribite o actualizá tus datos para contratar con el Estado provincial.", icono: "registro", externo: true },
 ];
 

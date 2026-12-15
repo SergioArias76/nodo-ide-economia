@@ -12,6 +12,7 @@ Objetivo: publicar la información con componente territorial del Ministerio med
 | Servidor de mapas | GeoServer | `/geoserver/` |
 | Catálogo de metadatos | GeoNetwork 4 (+ Elasticsearch) | `/geonetwork/` |
 | Geoportal y visor | Next.js + OpenLayers | `/` |
+| Ruteo por calles (auto, bicicleta y a pie) | OSRM con el extracto de OpenStreetMap de la Argentina | `/ruteo/` |
 | Proxy inverso + TLS | Nginx | puertos 80/443 |
 
 Detalle en [docs/arquitectura.md](docs/arquitectura.md).
@@ -42,67 +43,30 @@ bash scripts/cargar-proveedores.sh              # padrón de proveedores → Pos
 node scripts/geocodificar-domicilios.mjs --aplicar   # opcional: mejora las ubicaciones
 bash scripts/publicar-geoserver.sh              # capas, estilos y seguridad de GeoServer
 bash scripts/configurar-geonetwork.sh           # contraseña de admin de GeoNetwork
+node scripts/importar-capas-nacionales.mjs      # copia al nodo las capas nacionales recortadas al Chubut
+node scripts/cargar-metadatos-geonetwork.mjs    # fichas de metadatos de todas las capas
+bash scripts/preparar-ruteo.sh                  # ruteo por calles (necesita el extracto de OpenStreetMap)
 ```
+
+La población del Censo 2022 se carga con `postgis/etl/poblacion_censo2022.sql` (ver [docs/datos-poblacion.md](docs/datos-poblacion.md)).
 
 ## Visor
 
 Visor propio en `/visor`, con las herramientas del visor de IDERA (mapa.idera.gob.ar) y la identidad del Gobierno del Chubut. Está centrado en la provincia: las capas nacionales y las agregadas se recortan al límite del Chubut (IGN, con 250 m de margen para no perder domicilios sobre la costa), fuera de él el mapa queda velado, el buscador solo trae localidades chubutenses y la consulta, las tablas y el análisis de esas capas piden los datos únicamente dentro de la provincia. Los proveedores son la excepción: se ven, consultan y analizan en todo el país, porque le proveen al Estado chubutense desde cualquier provincia. El límite se regenera con `node scripts/generar-limite-chubut.mjs`.
 
-- **Capas del nodo**: proveedores del Estado (ícono por domicilio: edificio para persona jurídica, persona para física; con filtros por persona jurídica o física, por localidad y por rubro) y cantidad de proveedores por localidad.
-- **Capas nacionales** del catálogo de IDERA agrupadas por tema (escuelas, hospitales, transporte, hidrografía…), con opacidad, leyenda y zoom a la extensión.
+- **Capas del nodo**: proveedores del Estado (ícono por domicilio: edificio para persona jurídica, persona para física; con filtros por persona jurídica o física, por localidad y por rubro), cantidad de proveedores por localidad, y población del Censo 2022 por departamento y por gobierno local con densidad y proveedores cada 10.000 habitantes (coropletas por clases, con leyenda).
+- **Capas nacionales** del catálogo de IDERA agrupadas por tema (escuelas, hospitales, edificios gubernamentales, transporte, energía, hidrografía…), 86 en total, con opacidad, leyenda y zoom a la extensión.
 - **Emergencias y alertas**: alertas meteorológicas vigentes del SMN sobre el Chubut (las junta `/api/alertas` desde el feed CAP oficial cada 10 minutos, con nivel, vigencia y recomendaciones), focos de calor de la última semana, áreas quemadas, peligro de incendio del día (Copernicus GWIS), zonas inundables por crecida de 100 años y pronóstico de crecidas (Copernicus GloFAS). Se superponen a los proveedores y las alertas del SMN entran en el análisis geográfico (por ejemplo, qué proveedores quedan dentro de una alerta). Las fuentes están en `portal/src/lib/capas-alertas.ts`.
 - **Mapas base**: OpenStreetMap (por defecto), Argenmap del IGN (normal, gris y oscuro) o sin mapa base.
 - **Herramientas**: búsqueda de localidades, consulta de datos con clic, medición de distancias y superficies, dibujo (con exportación a GeoJSON), grilla de coordenadas, mi ubicación, captura PNG e impresión en PDF.
 - **Análisis geográfico**, con las funciones y el comportamiento del geoportal estadístico del INDEC:
-  - Conteo por área (exacto, lo cuenta el servidor), estadísticas (cuenta, suma, promedio, máximo o mínimo de un campo, en total o sumarizadas por otro campo; los rubros se cuentan uno por uno), área de influencia (comparable con otra capa: por ejemplo, cuántos proveedores del rubro "Cuidador a domicilio" quedan a menos de 1 km de cada edificio de salud y cuál es el más cercano a cada proveedor; con "Disolver áreas de influencia" en la capa de resultado), superposición elemento por elemento (intersección, diferencia, unión), distancias a uno o más destinos (en línea recta o por red vial a pie, en bicicleta o en vehículo, con duración), tiempo de llegada (qué elementos llegan a un lugar por calles y rutas en menos de 15 minutos a 2 horas, del más cercano al más lejano: por ejemplo, proveedores de un rubro que pueden asistir en una emergencia; descarta antes por distancia en línea recta los que no pueden llegar y rutea hasta 500) y geometrías derivadas (centroide, envolvente, centro de masa, punto en el elemento).
+  - Conteo por área (exacto, lo cuenta el servidor), estadísticas (cuenta, suma, promedio, máximo o mínimo de un campo, en total o sumarizadas por otro campo; los rubros se cuentan uno por uno), área de influencia (comparable con otra capa: por ejemplo, cuántos proveedores del rubro "Cuidador a domicilio" quedan a menos de 1 km de cada edificio de salud y cuál es el más cercano a cada proveedor; con "Disolver áreas de influencia" en la capa de resultado), superposición elemento por elemento (intersección, diferencia, unión), distancias desde uno o más lugares marcados (en línea recta o por red vial a pie, en bicicleta o en vehículo, con duración; por calles las líneas siguen el camino y respetan las manos), tiempo de llegada (qué elementos llegan a un lugar por calles y rutas en menos de 15 minutos a 2 horas, del más cercano al más lejano: por ejemplo, proveedores de un rubro que pueden asistir en una emergencia; descarta antes por distancia en línea recta los que no pueden llegar y rutea hasta 500) y geometrías derivadas (centroide, envolvente, centro de masa, punto en el elemento).
   - Área de análisis: extensión del mapa, toda la capa o un área dibujada; se aplica en el servidor (WFS con `INTERSECTS`).
-  - Capas de entrada: las encendidas del nodo, con sus filtros (por ejemplo, proveedores de un rubro), las nacionales que publican WFS (42 de 76, como edificios de seguridad, escuelas o salud), archivos, dibujos y resultados anteriores.
-  - Panel de datos a la derecha, como el del INDEC: tablas de estadísticas, distancias y atributos de cualquier capa analizable, con columnas ordenables, descarga CSV y clic en la fila para ir al elemento. Las capas de resultado tienen color, tabla de atributos y descarga GeoJSON.
-  - Se calcula en el navegador con Turf; la red vial usa el servidor OSRM público de FOSSGIS (routing.openstreetmap.de).
-- **Capas nacionales copiadas al nodo**: las 42 que publican WFS se copian recortadas al Chubut con su estilo original (Preparando el esquema "nacional" y el workspace "nacional"…
-  ✓ Planta potabilizadora de agua: 4 elementos, estilo de origen (3 íconos) (1 s)
-  ✓ Área de fabricación y procesamiento: 8 elementos, estilo de origen (1 s)
-  ✓ Asentamientos Humanos de la República Argentina (BAHRA): 292 elementos, estilo de origen (1 íconos) (1 s)
-  ✓ Edificio de salud: 102 elementos, estilo de origen (4 íconos) (1 s)
-  ✓ Planta urbana: 67 elementos, estilo de origen (1 s)
-  ✓ Establecimiento educativo: 857 elementos, estilo de origen (1 íconos) (1 s)
-  ✓ Institución universitaria: 35 elementos, estilo de origen (1 s)
-  ✓ Estación de ómnibus: 10 elementos, estilo de origen (1 s)
-  ✓ Red vial (Rutas Provinciales): 569 elementos, estilo de origen (3 s)
-  ✓ Isla: 77 elementos, estilo de origen (9 s)
-  ✓ Corriente de agua líneas perenne: 1622 elementos, estilo de origen (5 s)
-  ✓ Corriente de agua líneas intermitente: 5441 elementos, estilo de origen (9 s)
-  ✓ Espejo de agua: 1076 elementos, estilo de origen (3 s)
-  ✓ Corriente de agua áreas: 15 elementos, estilo de origen (1 s)
-  ✓ Dique: 1 elementos, estilo de origen (1 s)
-  ✓ Curva batimétrica: 481 elementos, estilo de origen (3 s)
-  ✓ Cerro: 494 elementos, estilo de origen (3 íconos) (1 s)
-  ✓ Área marina protegida: 0 elementos, estilo de origen (1 s)
-  ✓ Ordenamiento Territorial de Bosques Nativos: 7 elementos, estilo de origen (241 s)
-  ✓ Glaciar (continental): 1496 elementos, estilo de origen (4 s)
-  ✓ Tierras áridas: 1046 elementos, estilo de origen (2 s)
-  ✓ Áreas protegidas Nacionales: 3 elementos, estilo de origen (1 s)
-  ✓ Reservas de Biosfera: 3 elementos, estilo de origen (1 s)
-  ✓ Sitios RAMSAR: 1 elementos, estilo de origen (1 s)
-  ✓ Departamento: 23 elementos, estilo de origen (13 s)
-  ✓ Límite interdepartamental o de partido: 42 elementos, estilo de origen (2 s)
-  ✓ Límite internacional: 3 elementos, estilo de origen (1 s)
-  ✓ Límite interprovincial: 2 elementos, estilo de origen (1 s)
-  ✓ País: 1 elementos, estilo de origen (54 s)
-  ✓ Provincia: 3 elementos, estilo de origen (7 s)
-  ✓ Red altimétrica: 1194 elementos, estilo de origen (1 íconos) (2 s)
-  ✓ Red geocéntrica: 503 elementos, estilo de origen (1 íconos) (1 s)
-  ✓ Red gravimétrica: 1012 elementos, estilo de origen (1 íconos) (2 s)
-  ✓ Red RAMSAC: 4 elementos, estilo de origen (1 íconos) (1 s)
-  ✓ Límites de espacios marítimos: 6 elementos, estilo de origen (3 s)
-  ✓ Gobierno Local: 47 elementos, estilo de origen (2 íconos) (1 s)
-  ✓ Paso fronterizo: 10 elementos, estilo de origen (3 íconos) (1 s)
-  ✓ Línea de costa: 83 elementos, estilo de origen (5 s)
-  ✓ Edificio de seguridad: 108 elementos, estilo de origen (3 íconos) (1 s)
-  ✓ Cuartel de bomberos: 28 elementos, estilo de origen (3 íconos) (1 s)
-  ✓ Área de vegetación natural arbórea cerrada: 2556 elementos, estilo de origen (36 s)
-  ✓ Estación meteorológica: 3 elementos, estilo de origen (1 s)
-Listo: 42 de 42 capas en el nodo., semanal) y el visor las sirve desde el nodo, sin depender de que el servicio de origen responda; las demás se piden al organismo.
+  - Capas de entrada: las encendidas del nodo, con sus filtros (por ejemplo, proveedores de un rubro), las nacionales que publican WFS (52 de 86, como edificios de seguridad, escuelas o salud), archivos, dibujos y resultados anteriores.
+  - Panel de datos a la derecha, como el del INDEC: tablas de estadísticas, distancias y atributos de cualquier capa analizable, con columnas ordenables, descarga CSV y clic en la fila para ir al elemento. En distancias y tiempo de llegada por calles, la fila muestra el camino y el ícono del modo de viaje lo recorre (sin animación con "Reducir movimiento"). Las capas de resultado tienen color, tabla de atributos y descarga GeoJSON.
+  - Se calcula en el navegador con Turf; la red vial usa el ruteo propio del nodo (OSRM detrás de nginx en `/ruteo/`, armado con `scripts/preparar-ruteo.sh`), con la misma forma de URL que el servidor público routing.openstreetmap.de.
+- **Capas nacionales copiadas al nodo**: las 52 que publican WFS se copian recortadas al Chubut con su estilo original (`node scripts/importar-capas-nacionales.mjs`, programado semanal) y el visor las sirve desde el nodo, sin depender de que el servicio de origen responda; las demás se piden al organismo.
+- **Metadatos**: cada capa del nodo (proveedores, población y las 52 copias nacionales) tiene su ficha en GeoNetwork con el perfil IDERA: organismo productor, fecha, escala o resolución, sistema de referencia, cobertura, restricciones de uso, linaje y condiciones de acceso (`node scripts/cargar-metadatos-geonetwork.mjs`). Se cosechan por CSW.
 - **Agregar capas** de otros servicios WMS o de archivos GeoJSON, KML, GPX y Shapefile.
 - **Accesibilidad**: texto grande, alto contraste, movimiento reducido y uso completo con teclado.
 - El estado del mapa (zoom, centro, base, capas y filtros) queda en la URL, así se puede compartir.
