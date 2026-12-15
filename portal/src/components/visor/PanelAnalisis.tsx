@@ -66,6 +66,9 @@ const num = (s: string) => Number(s.trim().replace(",", "."));
 // En los nombres de los resultados encadenados no se repite "Resultado:"
 const sinPrefijo = (t: string) => t.replace(/^Resultado: /, "");
 
+const VIAJE: Record<ModoTransporte, string> = { auto: "en vehículo", bici: "en bicicleta", pie: "a pie" };
+const textoTiempo = (minutos: number) => (minutos < 60 ? `${minutos} minutos` : minutos === 60 ? "1 hora" : `${formatoNumero(minutos / 60, 1)} horas`);
+
 export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar, onBorrarMarca, onResultado, onDatos: abrirDatos }: Props) {
   const [proceso, setProceso] = useState<Proceso | null>(null);
   const [estado, setEstado] = useState<Estado>({ tipo: "inicial" });
@@ -155,11 +158,13 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
     if (!entrada) return "Falta elegir qué analizar.";
     if (proceso !== "llegada" && area === "dibujo" && !areaDibujada) return "Falta dibujar la zona.";
     if (proceso === "estadisticas" && !campos) return "Leyendo los datos de la capa…";
-    if (proceso === "influencia" && !(num(distancia) > 0)) return "Falta escribir la distancia.";
+    if (proceso === "influencia" && distancia.trim() === "") return "Falta escribir la distancia.";
+    if (proceso === "influencia" && !(num(distancia) > 0)) return "La distancia tiene que ser un número mayor que cero.";
     if (proceso === "superposicion" && !otra) return "Falta una segunda capa: encendela en el panel Capas.";
     const conLugar = proceso === "distancias" || proceso === "llegada";
     if (conLugar && destinoTipo === "puntos" && !destinos.length) return "Falta marcar el lugar en el mapa.";
-    if (conLugar && destinoTipo === "coordenada" && !coordenadaValida) return "Falta escribir la longitud y la latitud del lugar.";
+    if (conLugar && destinoTipo === "coordenada" && (lon.trim() === "" || lat.trim() === "")) return "Falta escribir la longitud y la latitud del lugar.";
+    if (conLugar && destinoTipo === "coordenada" && !coordenadaValida) return "La longitud va de -180 a 180 y la latitud de -90 a 90 (en el Chubut, cerca de -68 y -44).";
     return null;
   })();
 
@@ -169,8 +174,8 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
   const frase = (() => {
     const quien = <b>{nombreCapa(entrada)}</b>;
     const radio = `${distancia} ${unidad === "meters" ? "m" : "km"}`;
-    const tiempo = minutos < 60 ? `${minutos} minutos` : minutos === 60 ? "1 hora" : `${formatoNumero(minutos / 60, 1)} horas`;
-    const viaje = { auto: "en vehículo", bici: "en bicicleta", pie: "a pie" }[modo];
+    const tiempo = textoTiempo(minutos);
+    const viaje = VIAJE[modo];
     switch (proceso) {
       case "influencia":
         return compara ? <>Cuántos de <b>{nombreCapa(compara)}</b> están a menos de {radio} de cada {quien}{zona}.</> : <>Dibuja un área de {radio} alrededor de cada {quien}{zona}.</>;
@@ -540,11 +545,11 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           const { llegan, candidatos } = await llegada(features, lugar, minutos, modo, (n, total) =>
             setEstado({ tipo: "corriendo", mensaje: `Calculando rutas: ${n.toLocaleString("es-AR")} de ${total.toLocaleString("es-AR")}…` }),
           );
-          const como = modo === "auto" ? "en vehículo" : MODOS[modo].toLowerCase();
+          const como = VIAJE[modo];
           if (!llegan.length)
             return setEstado({
               tipo: "error",
-              mensaje: `Ninguno de los ${candidatos.toLocaleString("es-AR")} que están cerca llega en ${minutos} minutos ${como}. Probá con más tiempo.`,
+              mensaje: `Ninguno de los ${candidatos.toLocaleString("es-AR")} que están cerca llega en ${textoTiempo(minutos)} ${como}. Probá con más tiempo.`,
             });
           const titulo = nombre(` (${minutos} min ${como})`);
           // Los elementos que llegan, con su tiempo y su distancia, en el orden en que llegan
@@ -587,7 +592,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
             aviso: [aviso, avisoPrecision(llegan.map((l) => features[l.indice]))].filter(Boolean).join(" ") || undefined,
             mensaje: (
               <>
-                {llegan.length === 1 ? "llega" : "llegan"} en menos de {minutos} minutos {como}. El más rápido, en <b>{formatoDuracion(llegan[0].segundos)}</b>. La
+                {llegan.length === 1 ? "llega" : "llegan"} en menos de {textoTiempo(minutos)} {como}. El más rápido, en <b>{formatoDuracion(llegan[0].segundos)}</b>. La
                 lista va del más rápido al más lento.
               </>
             ),
@@ -858,7 +863,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
                   <select className={campo} value={minutos} onChange={(e) => setMinutos(Number(e.target.value))}>
                     {TIEMPOS.map((t) => (
                       <option key={t} value={t}>
-                        {t < 60 ? `${t} minutos` : t === 60 ? "1 hora" : `${formatoNumero(t / 60, 1)} horas`}
+                        {textoTiempo(t)}
                       </option>
                     ))}
                   </select>

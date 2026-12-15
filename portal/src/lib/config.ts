@@ -134,6 +134,8 @@ export const CAPAS_NODO: CapaNodo[] = [
     simbolo: { color: "#ff682c", clases: { titulo: "Proveedores cada 10.000 habitantes", valores: CLASES_PROVEEDORES_10MIL } },
     campos: [
       { atributo: "tipo", etiqueta: "Tipo" },
+      { atributo: "categoria", etiqueta: "Categoría (sigla del INDEC)" },
+      { atributo: "codigo", etiqueta: "Código INDEC" },
       { atributo: "poblacion", etiqueta: "Población (2022)", formato: entero },
       { atributo: "viviendas", etiqueta: "Viviendas", formato: entero },
       { atributo: "superficie_km2", etiqueta: "Superficie del ejido (km²)", formato: decimal },
@@ -153,11 +155,13 @@ export const CAPAS_NODO: CapaNodo[] = [
     campos: [
       { atributo: "poblacion_2022", etiqueta: "Población (2022)", formato: entero },
       { atributo: "poblacion_2010", etiqueta: "Población (2010)", formato: entero },
+      { atributo: "variacion", etiqueta: "Variación 2010-2022 (habitantes)", formato: entero },
       { atributo: "variacion_pct", etiqueta: "Variación 2010-2022", formato: porcentaje },
       { atributo: "superficie_km2", etiqueta: "Superficie (km²)", formato: decimal },
       { atributo: "densidad", etiqueta: "Habitantes por km²", formato: decimal },
       { atributo: "cant_proveedores", etiqueta: "Proveedores", formato: entero },
       { atributo: "proveedores_10mil", etiqueta: "Proveedores cada 10.000 habitantes", formato: decimal },
+      { atributo: "codigo", etiqueta: "Código INDEC" },
     ],
   },
 ];
