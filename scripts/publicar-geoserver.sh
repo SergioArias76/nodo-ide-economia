@@ -83,14 +83,17 @@ proveedores_rubros|v_proveedores_rubros|Rubros de los proveedores del Estado pro
 EOF
 
 echo "Estilos propios de capas nacionales"
-# Capas de puntos cuyo estilo de origen no dice qué son (scripts/generar-estilos-nacionales.mjs).
+# Capas de puntos cuyo estilo de origen no dice qué son (scripts/generar-estilos-nacionales.mjs) y
+# capas de áreas sin estilo de origen útil (SLD escrito a mano, sin .svg).
 # Solo si la capa ya fue importada (scripts/importar-capas-nacionales.mjs)
 NAC=nacional
 nacionales=()
 for sld in geoserver/estilos/nacional/*.sld; do
   capa=$(basename "$sld" .sld)
   existe "/layers/$NAC:$capa" || { echo "  - $capa sin importar"; continue; }
-  ok "ícono $capa.svg" "$(api PUT "/resource/workspaces/$NAC/styles/$capa.svg"     -H 'Content-Type: image/svg+xml' --data-binary "@geoserver/estilos/nacional/$capa.svg")"
+  # Las capas de áreas (afloramiento_rocoso.sld, escrito a mano) no tienen ícono
+  [ -f "geoserver/estilos/nacional/$capa.svg" ] &&
+    ok "ícono $capa.svg" "$(api PUT "/resource/workspaces/$NAC/styles/$capa.svg"     -H 'Content-Type: image/svg+xml' --data-binary "@geoserver/estilos/nacional/$capa.svg")"
   sldxml=(-H 'Content-Type: application/vnd.ogc.sld+xml' --data-binary "@$sld")
   if existe "/workspaces/$NAC/styles/$capa"; then
     ok "estilo $capa (actualizado)" "$(api PUT "/workspaces/$NAC/styles/$capa" "${sldxml[@]}")"

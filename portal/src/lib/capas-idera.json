@@ -146,6 +146,39 @@
       "wfs": true
     },
     {
+      "id": "central-electrica-ign",
+      "grupo": "Industria y Servicios",
+      "titulo": "Central eléctrica (IGN)",
+      "resumen": "Edificio y equipamiento necesario para la generación de energía eléctrica.",
+      "capa": "ign:puntos_de_energia_AD010",
+      "url": "https://wms.ign.gob.ar/geoserver/wms",
+      "consultable": true,
+      "cors": true,
+      "wfs": true
+    },
+    {
+      "id": "antena",
+      "grupo": "Industria y Servicios",
+      "titulo": "Antena",
+      "resumen": "Dispositivo diseñado con el objetivo de emitir o recibir ondas electromagnéticas. Está ubicado sobre el suelo.",
+      "capa": "ign:puntos_de_comunicacion_AT010",
+      "url": "https://wms.ign.gob.ar/geoserver/wms",
+      "consultable": true,
+      "cors": true,
+      "wfs": true
+    },
+    {
+      "id": "edificio-de-comunicaciones",
+      "grupo": "Industria y Servicios",
+      "titulo": "Edificio de comunicaciones",
+      "resumen": "Edificio público destinado a la transmisión y recepción de mensajes realizados por distintas tecnologías y medios.",
+      "capa": "ign:puntos_de_asentamientos_y_edificios_020102",
+      "url": "https://wms.ign.gob.ar/geoserver/wms",
+      "consultable": true,
+      "cors": true,
+      "wfs": true
+    },
+    {
       "id": "asentamientos-humanos-de-la-republica-argentina-bahra",
       "grupo": "Geografía social",
       "titulo": "Asentamientos Humanos de la República Argentina (BAHRA)",
@@ -377,6 +410,28 @@
       "wfs": false
     },
     {
+      "id": "aeropuerto-ign",
+      "grupo": "Transporte",
+      "titulo": "Aeropuerto (IGN)",
+      "resumen": "Estación terrestre provista de un conjunto de pistas, instalaciones y servicios destinados al tráfico regular de aeronaves. Puede tener aduana.",
+      "capa": "ign:puntos_de_transporte_aereo_GB005",
+      "url": "https://wms.ign.gob.ar/geoserver/wms",
+      "consultable": true,
+      "cors": true,
+      "wfs": true
+    },
+    {
+      "id": "aerodromo-ign",
+      "grupo": "Transporte",
+      "titulo": "Aeródromo (IGN)",
+      "resumen": "Lugar de aterrizaje de aeronaves de menor porte que un aeropuerto, con o sin instalaciones de servicios y sin aduana. Incluye aeroclub.",
+      "capa": "ign:puntos_de_transporte_aereo_GB001",
+      "url": "https://wms.ign.gob.ar/geoserver/wms",
+      "consultable": true,
+      "cors": true,
+      "wfs": true
+    },
+    {
       "id": "isla",
       "grupo": "Hidrografía y oceanografía",
       "titulo": "Isla",
@@ -604,6 +659,17 @@
       "resumen": "Sitio de humedal que se enmarca dentro de La Convención sobre los Humedales de Importancia Internacional, llamada Convención de Ramsar, que incluye pantanos y marismas, lagos y ríos, pastizales húmedos y turberas, oasis, estuarios, deltas y bajos de marea, zonas marinas próximas a las costas, manglares y arrecifes de coral, así como sitios artificiales como estanques piscícolas, arrozales, embalses y salinas.",
       "url": "https://geo.ambiente.gob.ar/geoserver/wms",
       "capa": "areas_protegidas:sitios_ramsar",
+      "consultable": true,
+      "cors": true,
+      "wfs": true
+    },
+    {
+      "id": "afloramiento-rocoso",
+      "grupo": "Geografía física",
+      "titulo": "Afloramiento rocoso",
+      "resumen": "Manifestación en superficie de alguna litología de cualquier tipo y composición. Incluye macizo rocoso.",
+      "capa": "ign:edafologia_afloramiento_rocoso",
+      "url": "https://wms.ign.gob.ar/geoserver/wms",
       "consultable": true,
       "cors": true,
       "wfs": true

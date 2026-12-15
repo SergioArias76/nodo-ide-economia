@@ -81,6 +81,50 @@ const ADICIONALES = [
     resumen: "Conjunto de instalaciones destinadas al cumplimiento de las penas previstas en las sentencias judiciales.",
     capa: "ign:estructuras_operativas_y_defensivas_090101",
   },
+  // Pedidas por el área. Aeropuerto, aeródromo y central eléctrica ya están en IDERA desde Transporte y
+  // Energía, pero sin WFS (no se analizan ni se copian al nodo): la del IGN va al lado.
+  {
+    id: "aeropuerto-ign",
+    grupo: "Transporte",
+    titulo: "Aeropuerto (IGN)",
+    resumen: "Estación terrestre provista de un conjunto de pistas, instalaciones y servicios destinados al tráfico regular de aeronaves. Puede tener aduana.",
+    capa: "ign:puntos_de_transporte_aereo_GB005",
+  },
+  {
+    id: "aerodromo-ign",
+    grupo: "Transporte",
+    titulo: "Aeródromo (IGN)",
+    resumen: "Lugar de aterrizaje de aeronaves de menor porte que un aeropuerto, con o sin instalaciones de servicios y sin aduana. Incluye aeroclub.",
+    capa: "ign:puntos_de_transporte_aereo_GB001",
+  },
+  {
+    id: "central-electrica-ign",
+    grupo: "Industria y Servicios",
+    titulo: "Central eléctrica (IGN)",
+    resumen: "Edificio y equipamiento necesario para la generación de energía eléctrica.",
+    capa: "ign:puntos_de_energia_AD010",
+  },
+  {
+    id: "antena",
+    grupo: "Industria y Servicios",
+    titulo: "Antena",
+    resumen: "Dispositivo diseñado con el objetivo de emitir o recibir ondas electromagnéticas. Está ubicado sobre el suelo.",
+    capa: "ign:puntos_de_comunicacion_AT010",
+  },
+  {
+    id: "edificio-de-comunicaciones",
+    grupo: "Industria y Servicios",
+    titulo: "Edificio de comunicaciones",
+    resumen: "Edificio público destinado a la transmisión y recepción de mensajes realizados por distintas tecnologías y medios.",
+    capa: "ign:puntos_de_asentamientos_y_edificios_020102",
+  },
+  {
+    id: "afloramiento-rocoso",
+    grupo: "Geografía física",
+    titulo: "Afloramiento rocoso",
+    resumen: "Manifestación en superficie de alguna litología de cualquier tipo y composición. Incluye macizo rocoso.",
+    capa: "ign:edafologia_afloramiento_rocoso",
+  },
 ];
 for (const a of ADICIONALES) {
   if (ids.has(a.id)) continue; // IDERA ya la ofrece
