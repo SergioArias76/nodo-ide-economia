@@ -182,7 +182,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
       case "llegada":
         return <>Cuáles de {quien} llegan al lugar marcado en menos de {tiempo}, {viaje}.</>;
       case "distancias":
-        return <>A qué distancia está cada uno de {quien}{zona} del lugar marcado, {tipoDistancia === "recta" ? "en línea recta" : `por calles, ${viaje}`}.</>;
+        return <>A qué distancia está cada uno de {quien}{zona} desde el lugar marcado, {tipoDistancia === "recta" ? "en línea recta" : `por calles, ${viaje}`}.</>;
       case "conteo":
         return <>Cuántos {quien} hay{zona || " en total"}.</>;
       case "superposicion":
@@ -488,7 +488,8 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           const varios = puntos.length > 1;
           const columnas = await columnasDe(entrada);
           // Por calles, las líneas siguen el camino (los más cercanos, ver trazarRecorridos); el resto, recta
-          const recorridos = filas.map((f) => (red && !isNaN(f.metros) ? { desde: f.punto, hasta: puntos[f.destino], modo } : undefined));
+          // Desde el lugar marcado hasta cada uno (respeta las manos de las calles en ese sentido)
+          const recorridos = filas.map((f) => (red && !isNaN(f.metros) ? { desde: puntos[f.destino], hasta: f.punto, modo } : undefined));
           const conRuta = recorridos.filter((r): r is Recorrido => !!r);
           const aTrazar = Math.min(conRuta.length, MAXIMO_TRAZADOS);
           const trazos = red
@@ -501,7 +502,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
           const trazados = caminos.filter(Boolean).length;
           const lineas: GFeatures = filas.map((f, i) => ({
             type: "Feature",
-            geometry: { type: "LineString", coordinates: caminos[i] ?? [f.punto, puntos[f.destino]] },
+            geometry: { type: "LineString", coordinates: caminos[i] ?? [puntos[f.destino], f.punto] },
             properties: {
               nombre: nombreDe(features[f.origen].properties, entrada.capa),
               ...(varios && { destino: `Destino ${f.destino + 1}` }),
@@ -516,7 +517,9 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
             estado: "listo",
             tabla: {
               titulo: `Resultado: ${titulo}`,
-              subtitulo: red ? "Distancia y duración del recorrido por calles y rutas (OSRM, datos de OpenStreetMap)" : "Distancia en línea recta",
+              subtitulo: red
+                ? "Distancia y duración del recorrido por calles y rutas desde el lugar marcado, respetando las manos (OSRM, datos de OpenStreetMap)"
+                : "Distancia en línea recta desde el lugar marcado",
               columnas: [
                 { clave: "_distancia", etiqueta: "Distancia", numerico: true, formato: (v) => formatoDistancia(Number(v)) },
                 ...(red ? [{ clave: "_duracion", etiqueta: "Duración", numerico: true, formato: (v: unknown) => formatoDuracion(Number(v)) }] : []),
@@ -541,7 +544,7 @@ export default function PanelAnalisis({ capas, dibujos, extensionMapa, capturar,
             numero: features.length,
             mensaje: (
               <>
-                medidos{varios ? ` hasta ${puntos.length} lugares` : ""}. El más cercano está a <b>{formatoDistancia(filas[0].metros)}</b>
+                medidos{varios ? ` desde ${puntos.length} lugares` : ""}. El más cercano está a <b>{formatoDistancia(filas[0].metros)}</b>
                 {filas.length > 1 && !isNaN(filas.at(-1)!.metros) && <> y el más lejano, a {formatoDistancia(filas.at(-1)!.metros)}</>}. La lista
                 va del más cercano al más lejano.
               </>

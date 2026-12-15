@@ -63,7 +63,7 @@ export const PROCESOS = {
   distancias: {
     nombre: "Distancias",
     pregunta: "¿A qué distancia están?",
-    ayuda: "Mide cuánto hay desde cada uno hasta el lugar que marques, en línea recta o por calles.",
+    ayuda: "Mide cuánto hay desde el lugar que marques hasta cada uno, en línea recta o por calles.",
   },
   conteo: { nombre: "Conteo por área", pregunta: "¿Cuántos hay?", ayuda: "Cuenta cuántos hay en lo que se ve en el mapa o en una zona que dibujes." },
   estadisticas: {
@@ -513,13 +513,17 @@ export function nombreDe(p: GeoJsonProperties, c?: CapaVisor) {
 
 export type Distancia = { origen: number; destino: number; metros: number; segundos?: number; punto: number[] };
 
-// Distancia de cada elemento (su centroide, como en el INDEC) a cada destino [lon, lat]
+// Distancia entre cada elemento (su centroide, como en el INDEC) y cada destino [lon, lat]. Por calles el
+// sentido importa (las manos de las calles): "desde-destino" va del lugar marcado a cada elemento (¿A qué
+// distancia están?) y "hacia-destino", de cada elemento al lugar (¿Quién llega a tiempo?)
+export type Sentido = "desde-destino" | "hacia-destino";
 export async function distancias(
   features: GFeatures,
   destinos: number[][],
   tipo: "recta" | "red",
   modo: ModoTransporte,
   alAvanzar?: (hechos: number) => void,
+  sentido: Sentido = "desde-destino",
 ): Promise<Distancia[]> {
   const turf = await cargarTurf();
   const puntos = features.map((f) => (f.geometry.type === "Point" ? f.geometry.coordinates : turf.centroid(f).geometry.coordinates) as number[]);
@@ -535,11 +539,16 @@ export async function distancias(
   for (let i = 0; i < puntos.length; i += lote) {
     const origenes = puntos.slice(i, i + lote);
     const coords = [...origenes, ...destinos].map(([lon, lat]) => `${lon.toFixed(6)},${lat.toFixed(6)}`).join(";");
+    const elementos = origenes.map((_, j) => j).join(";");
+    const lugares = destinos.map((_, j) => origenes.length + j).join(";");
+    const desdeLugar = sentido === "desde-destino";
     const q = new URLSearchParams({
-      sources: origenes.map((_, j) => j).join(";"),
-      destinations: destinos.map((_, j) => origenes.length + j).join(";"),
+      sources: desdeLugar ? lugares : elementos,
+      destinations: desdeLugar ? elementos : lugares,
       annotations: "distance,duration",
     });
+    // La matriz es [origen][destino] del pedido: con desdeLugar, [lugar][elemento]
+    const celda = (m: (number | null)[][], j: number, k: number) => (desdeLugar ? m[k][j] : m[j][k]);
     const r = await fetch(`${RUTEO}/routed-${PERFIL[modo]}/table/v1/driving/${coords}?${q}`).catch(() => null);
     const datos = await r?.json().catch(() => null);
     if (!r?.ok || datos?.code !== "Ok") throw new Error("El servicio de ruteo no respondió. Probá de nuevo en unos minutos o usá línea recta.");
@@ -549,8 +558,8 @@ export async function distancias(
           origen: i + j,
           destino: k,
           punto: p,
-          metros: datos.distances[j][k] ?? NaN,
-          segundos: datos.durations[j][k] ?? undefined,
+          metros: celda(datos.distances, j, k) ?? NaN,
+          segundos: celda(datos.durations, j, k) ?? undefined,
         }),
       ),
     );
@@ -579,7 +588,7 @@ export async function llegada(
       `Hay ${cerca.length.toLocaleString("es-AR")} elementos a menos de ${formatoNumero(radio, 0)} km y por ruta se calculan hasta ${MAXIMO_RUTEO} por vez. ` +
         "Filtrá la capa por rubro o localidad en el panel Capas, o elegí menos tiempo.",
     );
-  const rutas = await distancias(cerca.map((c) => c.f), [lugar], "red", modo, (n) => alAvanzar?.(n, cerca.length));
+  const rutas = await distancias(cerca.map((c) => c.f), [lugar], "red", modo, (n) => alAvanzar?.(n, cerca.length), "hacia-destino");
   const llegan = rutas
     .filter((r) => r.segundos != null && r.segundos <= minutos * 60)
     .map((r) => ({ indice: cerca[r.origen].indice, metros: r.metros, segundos: r.segundos!, punto: r.punto }))
