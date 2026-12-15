@@ -49,6 +49,46 @@ for (const item of datos.items) {
   }
 }
 
+// Capas del IGN que el visor de IDERA no ofrece y que sirven para ubicar la demanda del Estado
+// (establecimientos públicos). Van al final de su grupo.
+const IGN = "https://wms.ign.gob.ar/geoserver/wms";
+const ADICIONALES = [
+  {
+    id: "edificio-gubernamental",
+    grupo: "Geografía social",
+    titulo: "Edificio gubernamental",
+    resumen: "Construcción destinada al asiento de la autoridad oficial de un organismo nacional, provincial, municipal o comunal, y sede de actividades públicas administrativas.",
+    capa: "ign:puntos_de_asentamientos_y_edificios_020101",
+  },
+  {
+    id: "edificio-de-cultura",
+    grupo: "Geografía social",
+    titulo: "Edificio de cultura",
+    resumen: "Construcción destinada a la manifestación de expresiones culturales y artísticas (museos, bibliotecas, teatros, centros culturales). Datos del SInCA.",
+    capa: "ign:cultura_y_religion_AL021",
+  },
+  {
+    id: "instalacion-deportiva-y-de-esparcimiento",
+    grupo: "Geografía social",
+    titulo: "Instalación deportiva y de esparcimiento",
+    resumen: "Instalación destinada a la práctica de deportes y al esparcimiento.",
+    capa: "ign:puntos_de_recreacion_AK040",
+  },
+  {
+    id: "institucion-penitenciaria",
+    grupo: "Defensa y Seguridad",
+    titulo: "Institución penitenciaria",
+    resumen: "Conjunto de instalaciones destinadas al cumplimiento de las penas previstas en las sentencias judiciales.",
+    capa: "ign:estructuras_operativas_y_defensivas_090101",
+  },
+];
+for (const a of ADICIONALES) {
+  if (ids.has(a.id)) continue; // IDERA ya la ofrece
+  ids.add(a.id);
+  const ultima = capas.findLastIndex((c) => c.grupo === a.grupo);
+  capas.splice(ultima + 1, 0, { ...a, url: IGN, consultable: true });
+}
+
 // ¿El servicio permite usar sus imágenes desde otro sitio (CORS)? Sin eso, la captura PNG/PDF
 // falla si la capa está visible; con eso se la pide con crossOrigin. Un servicio caído cuenta como "no".
 const cors = {};

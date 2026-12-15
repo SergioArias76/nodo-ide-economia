@@ -21,6 +21,10 @@ const CAPAS = [
   ["estacion_de_omnibus", "Estación de ómnibus", "bus-front", "#5894a7", "#ffffff"],
   ["dique", "Dique", "dam", "#21708c", "#ffffff"],
   ["gobierno_local", "Gobierno local", "landmark", "#21708c", "#ffffff"],
+  ["edificio_gubernamental", "Edificio gubernamental", "building-complex", "#ffb109", "#13262e"],
+  ["edificio_de_cultura", "Edificio de cultura", "theater", "#ffb109", "#13262e"],
+  ["instalacion_deportiva_y_de_esparcimiento", "Instalación deportiva y de esparcimiento", "trophy", "#ffb109", "#13262e"],
+  ["institucion_penitenciaria", "Institución penitenciaria", "lock", "#ffb109", "#13262e"],
 ];
 
 // Los íconos de lucide-react traen sus elementos SVG como datos: [etiqueta, atributos][]
