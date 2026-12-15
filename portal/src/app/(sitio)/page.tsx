@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import Galeria, { type CapaGaleria } from "@/components/inicio/Galeria";
@@ -17,8 +18,6 @@ import idera from "@/lib/capas-idera.json";
 const ACCESOS = [
   { href: "#servicios", titulo: "Servicios web", texto: "WMS, WFS, WMTS y CSW para usar las capas en QGIS, ArcGIS u otro SIG.", icono: "servicios", externo: false },
   { href: "/ayuda", titulo: "Guía de uso", texto: "Cómo usar el visor, buscar en el catálogo y descargar los datos.", icono: "ayuda", externo: false },
-  // PDF armado con datos/instructivo/armar.py (fuera del repo); al actualizarlo se copia a public/
-  { href: "/instructivo-visor.pdf", titulo: "Instructivo del visor", texto: "Paso a paso con ejemplos, para imprimir o tener a mano. PDF, 22 páginas.", icono: "instructivo", externo: true },
   { href: "https://proveedores.chubut.gob.ar/", titulo: "Registro de Proveedores", texto: "Inscribite o actualizá tus datos para contratar con el Estado provincial.", icono: "registro", externo: true },
 ];
 
@@ -107,6 +106,30 @@ export default function Inicio() {
           );
         })}
       </nav>
+
+      {/* Instructivo del visor: franja propia, con la tapa, para que no pase desapercibido. El PDF se arma con
+          datos/instructivo/armar.py (fuera del repo); al actualizarlo se copian a public/ el PDF y la tapa */}
+      <section className="ancho" aria-labelledby="titulo-instructivo">
+        <div className="instructivo">
+          <a href="/instructivo-visor.pdf" className="tapa" tabIndex={-1} aria-hidden>
+            <Image src="/instructivo-tapa.webp" alt="" width={420} height={595} />
+          </a>
+          <div>
+            <p className="etiqueta">Instructivo del visor</p>
+            <h2 id="titulo-instructivo">¿Primera vez en el visor?</h2>
+            <p>
+              Paso a paso, con capturas y ejemplos reales: buscar y filtrar proveedores, ver quién llega a tiempo a una
+              emergencia, medir distancias por calles, imprimir el mapa y compartirlo.
+            </p>
+            <p className="acciones">
+              <a href="/instructivo-visor.pdf" className="boton">
+                <Icono icono="instructivo" /> Descargar el instructivo
+              </a>
+              <span className="detalle">PDF · 22 páginas · 4,6 MB</span>
+            </p>
+          </div>
+        </div>
+      </section>
 
       {/* 2. Descripción */}
       <section id="que-es" className="ancho">

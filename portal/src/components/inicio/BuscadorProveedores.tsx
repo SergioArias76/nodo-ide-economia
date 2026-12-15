@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, Search, X } from "lucide-react";
+import { ArrowRight, BookOpen, Search, X } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ALTO, ANCHO, enRecuadro, proyectar } from "@/lib/proyeccion-chubut";
 import type { Localidad, Opciones, Resultado, Rubro } from "@/lib/buscar-proveedores";
@@ -299,9 +299,14 @@ export default function BuscadorProveedores({ encabezado, contorno }: { encabeza
                 </p>
               )}
               {resultado?.total === 0 && <p>No hay proveedores con esos filtros. Quitá alguno para ampliar la búsqueda.</p>}
-              <Link href={enlaceVisor()} className="boton">
-                {resultado ? "Ver estos proveedores en el visor" : "Abrir el visor"} <ArrowRight aria-hidden />
-              </Link>
+              <div className="botones-portada">
+                <Link href={enlaceVisor()} className="boton">
+                  {resultado ? "Ver estos proveedores en el visor" : "Abrir el visor"} <ArrowRight aria-hidden />
+                </Link>
+                <a href="/instructivo-visor.pdf" className="boton secundario">
+                  <BookOpen aria-hidden /> Cómo usar el visor <span className="formato">(PDF)</span>
+                </a>
+              </div>
             </>
           )}
         </div>
