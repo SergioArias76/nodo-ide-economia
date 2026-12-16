@@ -5,7 +5,9 @@
 # del visor van en la URL (CQL_FILTER), así que un filtro nuevo es otro pedido
 map $args $cache_geoserver {
     "~*(^|&)request=(GetMap|GetLegendGraphic)(&|$)" "public, max-age=300";
-    default "";
+    # La lista de capas (el visor la pide al abrir, ~530 kB sin comprimir) cambia solo cuando se publica una capa
+    "~*(^|&)request=GetCapabilities(&|$)" "public, max-age=3600";
+    default $upstream_http_cache_control;
 }
 
 server {
@@ -24,6 +26,16 @@ server {
     ssl_protocols       TLSv1.2 TLSv1.3;
 
     client_max_body_size 100m;
+
+    # Compresión de lo que el portal o GeoServer no mandan ya comprimido (respuestas JSON de /api, GeoJSON,
+    # XML, SVG, la tabla de distancias de OSRM). Lo ya comprimido pasa tal cual; imágenes y PDF no se tocan
+    gzip on;
+    gzip_proxied any;
+    gzip_vary on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_types application/json application/geo+json application/xml text/xml application/vnd.ogc.wms_xml
+               application/vnd.ogc.se_xml text/css application/javascript text/plain image/svg+xml;
 
     proxy_set_header Host              $host;
     proxy_set_header X-Real-IP         $remote_addr;
@@ -45,6 +57,8 @@ server {
     location /geoserver/ {
         proxy_pass http://geoserver:8080/geoserver/;
         proxy_read_timeout 300s;
+        # Reemplaza el Cache-Control de GeoServer por el de arriba (si no hay regla, queda el de GeoServer)
+        proxy_hide_header Cache-Control;
         add_header Cache-Control $cache_geoserver;
     }
 
