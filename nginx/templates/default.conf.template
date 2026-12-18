@@ -10,6 +10,34 @@ map $args $cache_geoserver {
     default $upstream_http_cache_control;
 }
 
+# ── Acceso a la administración ───────────────────────────────────────────────────────────────────────
+# $es_admin vale 1 solo para pedidos desde las redes de nginx/snippets/redes-admin.conf que no llegan por
+# el túnel de Cloudflare (que agrega CF-Connecting-IP). Lo demás no ve la administración ni puede mandar
+# usuario y contraseña a GeoServer o GeoNetwork (se descarta el encabezado Authorization: sin eso no hay
+# forma de probar contraseñas desde afuera)
+geo $red_admin {
+    default 0;
+    include /etc/nginx/snippets/redes-admin.conf;
+}
+map $http_cf_connecting_ip $es_admin {
+    "" $red_admin;
+    default 0;
+}
+map $es_admin $autorizacion {
+    1 $http_authorization;
+    default "";
+}
+# GeoNetwork desde afuera: solo lectura, más la búsqueda y el CSW (que también se piden por POST)
+map "$request_method:$es_admin:$uri" $geonetwork_bloqueado {
+    "~^(GET|HEAD|OPTIONS):" 0;
+    "~^[A-Z]+:1:" 0;
+    "~^POST:0:/geonetwork/srv/api/search/records/_search$" 0;
+    "~^POST:0:/geonetwork/srv/[a-z]+/csw$" 0;
+    default 1;
+}
+
+server_tokens off;
+
 server {
     listen 80;
     server_name ${DOMINIO};
@@ -41,17 +69,28 @@ server {
     proxy_set_header X-Real-IP         $remote_addr;
     proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header Authorization     $autorizacion;
 
-    # Administración de GeoServer solo desde la máquina: lo que llega por Cloudflare Tunnel trae CF-Connecting-IP
-    location ~ ^/geoserver/(web|rest)(/|$) {
-        if ($http_cf_connecting_ip) { return 403; }
+    include /etc/nginx/snippets/cabeceras-basicas.conf;
+
+    # Administración de GeoServer: interfaz web, REST, el de GeoWebCache y el formulario de ingreso. Sin límite
+    # al final del nombre a propósito: también cubre variantes como /geoserver/rest;x/...
+    location ~* ^/geoserver/(web|rest|gwc/rest|j_spring_security) {
+        if ($es_admin = 0) { return 403; }
         proxy_pass http://geoserver:8080;
     }
 
-    # Pantalla interna de ubicación manual de proveedores y su API: tampoco por el túnel (además pide contraseña)
-    location ~ ^/(api/)?ubicaciones(/|$) {
-        if ($http_cf_connecting_ip) { return 403; }
+    # Pantalla interna de ubicación manual de proveedores y su API (además pide contraseña)
+    location ~* ^/(api/)?ubicaciones {
+        if ($es_admin = 0) { return 403; }
+        include /etc/nginx/snippets/cabeceras-portal.conf;
         proxy_pass http://portal:3000;
+    }
+
+    # Ingreso, consola de administración y edición de GeoNetwork
+    location ~* ^/geonetwork/(signin|signout|srv/[a-z]+/(admin\.console|catalog\.signin|catalog\.edit)) {
+        if ($es_admin = 0) { return 403; }
+        proxy_pass http://geonetwork:8080;
     }
 
     location /geoserver/ {
@@ -60,6 +99,7 @@ server {
         # Reemplaza el Cache-Control de GeoServer por el de arriba (si no hay regla, queda el de GeoServer)
         proxy_hide_header Cache-Control;
         add_header Cache-Control $cache_geoserver;
+        include /etc/nginx/snippets/cabeceras-basicas.conf;
     }
 
     # Ruteo propio (OSRM, un servicio por modo de viaje; ver scripts/preparar-ruteo.sh). Misma forma de
@@ -72,11 +112,13 @@ server {
     }
 
     location /geonetwork/ {
+        if ($geonetwork_bloqueado) { return 403; }
         proxy_pass http://geonetwork:8080/geonetwork/;
         proxy_read_timeout 300s;
     }
 
     location / {
+        include /etc/nginx/snippets/cabeceras-portal.conf;
         proxy_pass http://portal:3000;
     }
 }

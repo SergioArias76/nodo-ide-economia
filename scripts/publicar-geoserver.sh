@@ -104,6 +104,14 @@ for sld in geoserver/estilos/nacional/*.sld; do
   nacionales+=("$NAC:$capa")
 done
 
+# Seguridad: el procesamiento remoto (WPS) no lo usa el nodo y permite lanzar cálculos pesados; queda solo
+# para administradores. POST la agrega (409 si ya está) y PUT la actualiza, sin tocar las otras reglas
+echo "Seguridad de servicios"
+regla=(-d '{"wps.*":"ADMIN"}')
+codigo=$(api POST /security/acl/services "${json[@]}" "${regla[@]}")
+[ "$codigo" = 409 ] && codigo=$(api PUT /security/acl/services "${json[@]}" "${regla[@]}")
+ok "WPS solo para administradores" "$codigo"
+
 # Las teselas cacheadas quedaron con el estilo anterior
 for capa in "$WS:proveedores_radicacion" "$WS:proveedores_por_localidad" "${nacionales[@]}"; do
   curl -s "${INSEGURO[@]}" -u "$GEOSERVER_ADMIN_USER:$GEOSERVER_ADMIN_PASSWORD" -o /dev/null \

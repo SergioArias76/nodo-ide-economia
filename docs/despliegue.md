@@ -61,7 +61,12 @@ docker compose logs -f
 
 ## 6. Post-instalación
 
-- [ ] Cambiar contraseña de `admin` en GeoNetwork (por defecto `admin/admin`).
+- [ ] Cambiar contraseña de `admin` en GeoNetwork (por defecto `admin/admin`; lo hace `scripts/configurar-geonetwork.sh`).
+- [ ] Limitar la administración a la red del área: en `nginx/snippets/redes-admin.conf` dejar solo esa red
+  (y `127.0.0.0/8` para los scripts que corren en el servidor) y reiniciar nginx. Desde las demás redes,
+  la interfaz y el REST de GeoServer, el ingreso y la consola de GeoNetwork y `/ubicaciones` responden 403,
+  y GeoServer y GeoNetwork no reciben usuario y contraseña. Lo que entra por el túnel de Cloudflare
+  queda siempre afuera.
 - [ ] Verificar login de GeoServer con las credenciales del `.env`.
 - [ ] En GeoServer: crear workspace `economia` y store PostGIS (ver [geoserver/README.md](../geoserver/README.md)).
 - [ ] Programar backup diario: `scripts/backup.sh` en cron.
